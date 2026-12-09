@@ -5,7 +5,7 @@
 
 @section('header_actions')
     <button type="button" onclick="openCreateUserModal()"
-            class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-indigo-600 via-blue-600 to-violet-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/25 transition hover:brightness-110 sm:text-sm">
+            class="inline-flex items-center gap-2 rounded-xl bg-[#c9a76e] px-4 py-2 text-xs font-extrabold text-[#0f0e0c] shadow-xs transition hover:bg-[#b8955b] sm:text-sm">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
         </svg>
@@ -38,19 +38,19 @@
 
     <div class="space-y-6">
         <!-- Info Banner -->
-        <div class="rounded-3xl bg-gradient-to-l from-slate-900 via-indigo-950 to-violet-900 p-6 text-white shadow-lg">
-            <h2 class="text-xl font-extrabold">إدارة المستخدمين وصلاحيات التصنيفات</h2>
-            <p class="mt-1 text-sm text-indigo-100/80">
+        <div class="rounded-3xl border-b-4 border-[#c9a76e] bg-[#0f0e0c] p-6 text-white shadow-lg">
+            <h2 class="text-xl font-extrabold text-[#c9a76e]">إدارة المستخدمين وصلاحيات التصنيفات</h2>
+            <p class="mt-1 text-sm text-stone-300">
                 يمكنك منح المستخدم صلاحية شاملة على كل التصنيفات، أو تخصيص صلاحياته داخل تصنيف معين (مثل إنشاء عروض أسعار السباكة فقط أو اعتمادها).
             </p>
         </div>
 
         <!-- Users Table -->
-        <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xs">
+        <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-xs">
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[760px] border-collapse text-right text-sm">
                     <thead>
-                        <tr class="border-b border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-600">
+                        <tr class="border-b border-stone-200 bg-[#f3efe7] text-xs font-extrabold text-[#0f0e0c]">
                             <th class="px-5 py-4">المستخدم</th>
                             <th class="px-5 py-4">البريد الإلكتروني</th>
                             <th class="px-5 py-4">الدور الوظيفي</th>
@@ -58,13 +58,13 @@
                             <th class="px-5 py-4 text-center">إجراءات</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-stone-100">
                         @foreach ($users as $user)
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="px-5 py-4 font-bold text-slate-900">{{ $user->name }}</td>
-                                <td class="px-5 py-4 font-mono text-xs text-slate-600">{{ $user->email }}</td>
+                            <tr class="hover:bg-[#f7f2e8]/50">
+                                <td class="px-5 py-4 font-bold text-[#0f0e0c]">{{ $user->name }}</td>
+                                <td class="px-5 py-4 font-mono text-xs text-stone-600">{{ $user->email }}</td>
                                 <td class="px-5 py-4">
-                                    <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+                                    <span class="inline-flex rounded-full bg-[#f7f2e8] px-3 py-1 text-xs font-bold text-[#7c5f2e]">
                                         {{ $user->roles->first()?->name ?? 'بدون دور' }}
                                     </span>
                                 </td>
@@ -74,7 +74,7 @@
                                             جميع التصنيفات
                                         </span>
                                     @elseif ($user->categories->isEmpty())
-                                        <span class="text-xs text-slate-400">لا توجد تصنيفات مخصصة</span>
+                                        <span class="text-xs text-stone-400">لا توجد تصنيفات مخصصة</span>
                                     @else
                                         <div class="flex flex-wrap gap-1.5">
                                             @foreach ($user->categories as $cat)
@@ -85,9 +85,9 @@
                                                     if ($cat->pivot->can_approve_quotes) $perms[] = 'اعتماد';
                                                     if (empty($perms)) $perms[] = 'عرض';
                                                 @endphp
-                                                <span class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                                <span class="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-[#faf8f4] px-2 py-0.5 text-[11px] font-semibold text-[#0f0e0c]">
                                                     <strong>{{ $cat->name }}:</strong>
-                                                    <span class="text-indigo-600">{{ implode(' + ', $perms) }}</span>
+                                                    <span class="text-[#9a7840]">{{ implode(' + ', $perms) }}</span>
                                                 </span>
                                             @endforeach
                                         </div>
@@ -96,7 +96,7 @@
                                 <td class="px-5 py-4">
                                     <div class="flex items-center justify-center gap-2">
                                         <button type="button" onclick="openEditUserModal({{ $user->id }})"
-                                                class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">
+                                                class="rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-bold text-[#0f0e0c] transition hover:border-[#c9a76e] hover:bg-[#f7f2e8]">
                                             تعديل
                                         </button>
                                         @if (auth()->id() !== $user->id)
@@ -121,11 +121,11 @@
     </div>
 
     <!-- User Create / Edit Modal -->
-    <div id="user-modal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+    <div id="user-modal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
         <div class="w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl">
-            <div class="flex items-center justify-between bg-gradient-to-l from-indigo-600 to-violet-600 px-6 py-4 text-white">
-                <h3 id="user-modal-title" class="text-base font-bold">إضافة مستخدم جديد</h3>
-                <button type="button" onclick="closeModal('user-modal')" class="rounded-lg p-1 hover:bg-white/15">✕</button>
+            <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
+                <h3 id="user-modal-title" class="text-base font-bold text-[#c9a76e]">إضافة مستخدم جديد</h3>
+                <button type="button" onclick="closeModal('user-modal')" class="rounded-lg p-1 text-stone-300 hover:bg-white/10">✕</button>
             </div>
 
             <form id="user-form" method="POST" action="{{ route('users.store') }}" class="max-h-[82vh] space-y-4 overflow-y-auto p-6">
@@ -134,29 +134,29 @@
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="mb-1.5 block text-xs font-bold text-slate-700">الاسم الكامل <span class="text-rose-500">*</span></label>
+                        <label class="mb-1.5 block text-xs font-bold text-[#0f0e0c]">الاسم الكامل <span class="text-rose-500">*</span></label>
                         <input id="u-name" type="text" name="name" required
-                               class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500">
+                               class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
                     </div>
 
                     <div>
-                        <label class="mb-1.5 block text-xs font-bold text-slate-700">البريد الإلكتروني <span class="text-rose-500">*</span></label>
+                        <label class="mb-1.5 block text-xs font-bold text-[#0f0e0c]">البريد الإلكتروني <span class="text-rose-500">*</span></label>
                         <input id="u-email" type="email" name="email" required
-                               class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500">
+                               class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
                     </div>
 
                     <div>
-                        <label class="mb-1.5 block text-xs font-bold text-slate-700">
-                            كلمة المرور <span id="u-pass-hint" class="font-normal text-slate-400"></span>
+                        <label class="mb-1.5 block text-xs font-bold text-[#0f0e0c]">
+                            كلمة المرور <span id="u-pass-hint" class="font-normal text-stone-400"></span>
                         </label>
                         <input id="u-password" type="password" name="password"
-                               class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500">
+                               class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
                     </div>
 
                     <div>
-                        <label class="mb-1.5 block text-xs font-bold text-slate-700">الدور الوظيفي <span class="text-rose-500">*</span></label>
+                        <label class="mb-1.5 block text-xs font-bold text-[#0f0e0c]">الدور الوظيفي <span class="text-rose-500">*</span></label>
                         <select id="u-role" name="role" required
-                                class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500">
+                                class="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
                             @foreach ($roles as $role)
                                 <option value="{{ $role->name }}">{{ $role->name }}</option>
                             @endforeach
@@ -165,28 +165,28 @@
                 </div>
 
                 <!-- Category Access Scope -->
-                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <div class="mb-3 text-xs font-extrabold text-slate-800">صلاحيات الوصول للتصنيفات</div>
+                <div class="rounded-2xl border border-stone-200 bg-[#faf8f4] p-4">
+                    <div class="mb-3 text-xs font-extrabold text-[#0f0e0c]">صلاحيات الوصول للتصنيفات</div>
                     <div class="flex flex-wrap gap-4">
-                        <label class="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
+                        <label class="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#0f0e0c]">
                             <input id="scope-all" type="radio" name="has_all_categories" value="1" onchange="toggleCategoryMatrix()"
-                                   class="h-4 w-4 text-indigo-600">
+                                   class="h-4 w-4 text-[#c9a76e]">
                             <span>صلاحية على جميع التصنيفات (حسب الدور)</span>
                         </label>
-                        <label class="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
+                        <label class="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#0f0e0c]">
                             <input id="scope-custom" type="radio" name="has_all_categories" value="0" checked onchange="toggleCategoryMatrix()"
-                                   class="h-4 w-4 text-indigo-600">
+                                   class="h-4 w-4 text-[#c9a76e]">
                             <span>تخصيص الصلاحيات لكل تصنيف</span>
                         </label>
                     </div>
 
-                    <div id="category-matrix-wrapper" class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <div id="category-matrix-wrapper" class="mt-4 overflow-hidden rounded-xl border border-stone-200 bg-white">
                         @if ($categories->isEmpty())
-                            <div class="p-4 text-center text-xs text-slate-400">لا توجد تصنيفات منشأة بعد.</div>
+                            <div class="p-4 text-center text-xs text-stone-400">لا توجد تصنيفات منشأة بعد.</div>
                         @else
                             <table class="w-full border-collapse text-right text-xs">
                                 <thead>
-                                    <tr class="border-b border-slate-200 bg-slate-100 text-slate-700">
+                                    <tr class="border-b border-stone-200 bg-[#f3efe7] text-[#0f0e0c]">
                                         <th class="px-3 py-2.5 font-extrabold">التصنيف</th>
                                         <th class="px-3 py-2.5 text-center font-bold">عرض</th>
                                         <th class="px-3 py-2.5 text-center font-bold">إدارة البنود</th>
@@ -194,29 +194,29 @@
                                         <th class="px-3 py-2.5 text-center font-bold">اعتماد العروض</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100">
+                                <tbody class="divide-y divide-stone-100">
                                     @foreach ($categories as $category)
                                         <tr>
-                                            <td class="px-3 py-2.5 font-bold text-slate-800">{{ $category->name }}</td>
+                                            <td class="px-3 py-2.5 font-bold text-[#0f0e0c]">{{ $category->name }}</td>
                                             <td class="px-3 py-2.5 text-center">
                                                 <input type="checkbox" name="category_permissions[{{ $category->id }}][can_view]" value="1"
                                                        data-cat-id="{{ $category->id }}" data-perm="can_view"
-                                                       class="cat-perm-cb h-4 w-4 rounded border-slate-300 text-indigo-600">
+                                                       class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-[#0f0e0c]">
                                             </td>
                                             <td class="px-3 py-2.5 text-center">
                                                 <input type="checkbox" name="category_permissions[{{ $category->id }}][can_manage_items]" value="1"
                                                        data-cat-id="{{ $category->id }}" data-perm="can_manage_items"
-                                                       class="cat-perm-cb h-4 w-4 rounded border-slate-300 text-indigo-600">
+                                                       class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-[#0f0e0c]">
                                             </td>
                                             <td class="px-3 py-2.5 text-center">
                                                 <input type="checkbox" name="category_permissions[{{ $category->id }}][can_create_quotes]" value="1"
                                                        data-cat-id="{{ $category->id }}" data-perm="can_create_quotes"
-                                                       class="cat-perm-cb h-4 w-4 rounded border-slate-300 text-indigo-600">
+                                                       class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-[#0f0e0c]">
                                             </td>
                                             <td class="px-3 py-2.5 text-center">
                                                 <input type="checkbox" name="category_permissions[{{ $category->id }}][can_approve_quotes]" value="1"
                                                        data-cat-id="{{ $category->id }}" data-perm="can_approve_quotes"
-                                                       class="cat-perm-cb h-4 w-4 rounded border-slate-300 text-emerald-600">
+                                                       class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-emerald-600">
                                             </td>
                                         </tr>
                                     @endforeach
@@ -227,8 +227,8 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeModal('user-modal')" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">إلغاء</button>
-                    <button type="submit" class="rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 px-6 py-2.5 text-sm font-bold text-white shadow-md">حفظ المستخدم</button>
+                    <button type="button" onclick="closeModal('user-modal')" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-100">إلغاء</button>
+                    <button type="submit" class="rounded-xl bg-[#c9a76e] px-6 py-2.5 text-sm font-extrabold text-[#0f0e0c] shadow-xs hover:bg-[#b8955b]">حفظ المستخدم</button>
                 </div>
             </form>
         </div>

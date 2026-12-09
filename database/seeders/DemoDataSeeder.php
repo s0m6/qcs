@@ -56,7 +56,7 @@ class DemoDataSeeder extends Seeder
             'name' => 'سباكة',
             'slug' => 'plumbing',
             'description' => 'مقارنة عروض أسعار مواد وأعمال السباكة والتأسيس',
-            'color' => 'indigo',
+            'color' => 'gold',
             'created_by' => $admin->id,
         ]);
 
@@ -133,7 +133,7 @@ class DemoDataSeeder extends Seeder
             'name' => 'كهرباء',
             'slug' => 'electrical',
             'description' => 'مقارنة عروض أسعار الكيابل والقواطع والإنارة',
-            'color' => 'amber',
+            'color' => 'obsidian',
             'created_by' => $admin->id,
         ]);
 

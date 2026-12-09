@@ -34,7 +34,7 @@ class CategoryAndQuoteWorkflowTest extends TestCase
             ->post(route('categories.store'), [
                 'name' => 'سباكة',
                 'description' => 'أعمال السباكة',
-                'color' => 'indigo',
+                'color' => 'gold',
             ])
             ->assertRedirect();
 

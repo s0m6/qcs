@@ -23,47 +23,53 @@ class Category extends Model
     ];
 
     public const COLOR_THEMES = [
-        'indigo' => [
-            'label' => 'نيلي متدرج',
-            'gradient' => 'from-indigo-600 via-blue-600 to-violet-600',
-            'soft' => 'from-indigo-50 to-violet-50',
-            'badge' => 'bg-indigo-100 text-indigo-700',
-            'ring' => 'ring-indigo-500/20',
+        'gold' => [
+            'label' => 'ذهبي رئيسي',
+            'solid' => 'bg-[#c9a76e]',
+            'banner' => 'bg-[#0f0e0c] border-b-4 border-[#c9a76e]',
+            'soft' => 'bg-[#f7f2e8]',
+            'badge' => 'bg-[#f7f2e8] text-[#7c5f2e]',
+            'ring' => 'ring-[#c9a76e]/30',
+        ],
+        'obsidian' => [
+            'label' => 'أسود فاحم',
+            'solid' => 'bg-[#0f0e0c]',
+            'banner' => 'bg-[#0f0e0c] border-b-4 border-[#c9a76e]',
+            'soft' => 'bg-[#f3f1ed]',
+            'badge' => 'bg-[#0f0e0c] text-[#c9a76e]',
+            'ring' => 'ring-[#0f0e0c]/20',
+        ],
+        'bronze' => [
+            'label' => 'برونزي دافئ',
+            'solid' => 'bg-[#9a7840]',
+            'banner' => 'bg-[#1c1a16] border-b-4 border-[#c9a76e]',
+            'soft' => 'bg-[#f5efe4]',
+            'badge' => 'bg-[#f5efe4] text-[#6e5225]',
+            'ring' => 'ring-[#9a7840]/25',
         ],
         'emerald' => [
-            'label' => 'زمردي متدرج',
-            'gradient' => 'from-emerald-600 via-teal-600 to-cyan-600',
-            'soft' => 'from-emerald-50 to-teal-50',
-            'badge' => 'bg-emerald-100 text-emerald-700',
-            'ring' => 'ring-emerald-500/20',
+            'label' => 'زمردي',
+            'solid' => 'bg-emerald-700',
+            'banner' => 'bg-[#0f0e0c] border-b-4 border-emerald-500',
+            'soft' => 'bg-emerald-50',
+            'badge' => 'bg-emerald-100 text-emerald-800',
+            'ring' => 'ring-emerald-600/20',
         ],
-        'violet' => [
-            'label' => 'بنفسجي متدرج',
-            'gradient' => 'from-violet-600 via-purple-600 to-fuchsia-600',
-            'soft' => 'from-violet-50 to-fuchsia-50',
-            'badge' => 'bg-violet-100 text-violet-700',
-            'ring' => 'ring-violet-500/20',
+        'slate' => [
+            'label' => 'رمادي داكن',
+            'solid' => 'bg-slate-700',
+            'banner' => 'bg-[#0f0e0c] border-b-4 border-slate-400',
+            'soft' => 'bg-slate-100',
+            'badge' => 'bg-slate-200 text-slate-800',
+            'ring' => 'ring-slate-500/20',
         ],
         'amber' => [
-            'label' => 'ذهبي متدرج',
-            'gradient' => 'from-amber-500 via-orange-500 to-rose-500',
-            'soft' => 'from-amber-50 to-orange-50',
+            'label' => 'كهرماني',
+            'solid' => 'bg-amber-700',
+            'banner' => 'bg-[#0f0e0c] border-b-4 border-[#c9a76e]',
+            'soft' => 'bg-amber-50',
             'badge' => 'bg-amber-100 text-amber-800',
-            'ring' => 'ring-amber-500/20',
-        ],
-        'sky' => [
-            'label' => 'سماوي متدرج',
-            'gradient' => 'from-sky-500 via-cyan-600 to-blue-600',
-            'soft' => 'from-sky-50 to-cyan-50',
-            'badge' => 'bg-sky-100 text-sky-700',
-            'ring' => 'ring-sky-500/20',
-        ],
-        'rose' => [
-            'label' => 'وردي متدرج',
-            'gradient' => 'from-rose-500 via-pink-600 to-purple-600',
-            'soft' => 'from-rose-50 to-pink-50',
-            'badge' => 'bg-rose-100 text-rose-700',
-            'ring' => 'ring-rose-500/20',
+            'ring' => 'ring-amber-600/20',
         ],
     ];
 
@@ -94,6 +100,10 @@ class Category extends Model
      */
     public function theme(): array
     {
-        return self::COLOR_THEMES[$this->color] ?? self::COLOR_THEMES['indigo'];
+        if (isset(self::COLOR_THEMES[$this->color])) {
+            return self::COLOR_THEMES[$this->color];
+        }
+
+        return self::COLOR_THEMES['gold'];
     }
 }
