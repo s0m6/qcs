@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\QuoteStatus;
+use App\Models\Category;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class CategoryController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $this->authorize('viewAny', Category::class);
+
+        $user = $request->user();
+
+        $categories = $user->accessibleCategoriesQuery()
+            ->with('creator')
+            ->withCount([
+                'items',
+                'quotes',
+                'quotes as approved_quotes_count' => fn ($query) => $query->where('status', QuoteStatus::Approved->value),
+            ])
+            ->latest()
+            ->get();
+
+        $stats = [
+            'categories_count' => $categories->count(),
+            'items_count' => $categories->sum('items_count'),
+            'quotes_count' => $categories->sum('quotes_count'),
+            'approved_quotes_count' => $categories->sum('approved_quotes_count'),
+        ];
+
+        return view('categories.index', [
+            'categories' => $categories,
+            'stats' => $stats,
+            'colorThemes' => Category::COLOR_THEMES,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorize('create', Category::class);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'color' => ['required', Rule::in(array_keys(Category::COLOR_THEMES))],
+        ], [
+            'name.required' => 'يرجى إدخال اسم التصنيف.',
+        ]);
+
+        $baseSlug = Str::slug($validated['name']);
+        if ($baseSlug === '') {
+            $baseSlug = 'category-'.Str::lower(Str::random(6));
+        }
+
+        $slug = $baseSlug;
+        $counter = 1;
+        while (Category::where('slug', $slug)->exists()) {
+            $slug = $baseSlug.'-'.$counter;
+            $counter++;
+        }
+
+        $user = $request->user();
+
+        $category = Category::create([
+            'name' => $validated['name'],
+            'slug' => $slug,
+            'description' => $validated['description'] ?? null,
+            'color' => $validated['color'],
+            'created_by' => $user->id,
+        ]);
+
+        if (! $user->hasRole('super-admin') && ! $user->has_all_categories) {
+            $category->users()->syncWithoutDetaching([
+                $user->id => [
+                    'can_view' => true,
+                    'can_manage_items' => true,
+                    'can_create_quotes' => true,
+                    'can_approve_quotes' => $user->can('quotes.approve'),
+                ],
+            ]);
+        }
+
+        return redirect()
+            ->route('categories.show', $category)
+            ->with('success', "تم إنشاء تصنيف «{$category->name}» بنجاح.");
+    }
+
+    public function show(Request $request, Category $category): View
+    {
+        $this->authorize('view', $category);
+
+        $category->load([
+            'items',
+            'quotes' => fn ($query) => $query->with(['creator', 'approver', 'attachments', 'prices'])->orderBy('id'),
+        ]);
+
+        $priceMap = [];
+        foreach ($category->quotes as $quote) {
+            $priceMap[$quote->id] = [];
+            foreach ($quote->prices as $priceRow) {
+                $priceMap[$quote->id][$priceRow->category_item_id] = $priceRow->price !== null
+                    ? (float) $priceRow->price
+                    : null;
+            }
+        }
+
+        $user = $request->user();
+
+        return view('categories.show', [
+            'category' => $category,
+            'items' => $category->items,
+            'quotes' => $category->quotes,
+            'priceMap' => $priceMap,
+            'colorThemes' => Category::COLOR_THEMES,
+            'permissions' => [
+                'manage_items' => $user->canInCategory($category, 'manage_items'),
+                'create_quotes' => $user->canInCategory($category, 'create_quotes'),
+                'approve_quotes' => $user->canInCategory($category, 'approve_quotes'),
+                'compare' => $user->can('compare', $category),
+                'edit_category' => $user->can('update', $category),
+                'delete_category' => $user->can('delete', $category),
+            ],
+        ]);
+    }
+
+    public function update(Request $request, Category $category): RedirectResponse
+    {
+        $this->authorize('update', $category);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'color' => ['required', Rule::in(array_keys(Category::COLOR_THEMES))],
+        ]);
+
+        $category->update($validated);
+
+        return back()->with('success', 'تم تحديث بيانات التصنيف بنجاح.');
+    }
+
+    public function destroy(Category $category): RedirectResponse
+    {
+        $this->authorize('delete', $category);
+
+        $category->load('quotes.attachments');
+        foreach ($category->quotes as $quote) {
+            foreach ($quote->attachments as $attachment) {
+                Storage::disk('local')->delete($attachment->file_path);
+            }
+        }
+
+        $categoryName = $category->name;
+        $category->delete();
+
+        return redirect()
+            ->route('categories.index')
+            ->with('success', "تم حذف تصنيف «{$categoryName}» بنجاح.");
+    }
+}
