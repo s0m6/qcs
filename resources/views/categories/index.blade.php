@@ -26,7 +26,7 @@
                     </span>
                     <h2 class="text-xl font-extrabold sm:text-2xl">تصنيفات عروض الأسعار</h2>
                     <p class="text-sm text-stone-300">
-                        اختر التصنيف لإضافة البنود، إنشاء عروض الأسعار كأعمدة متقابلة، اعتمادها وتثبيت تواريخها، وإجراء المقارنات الدقيقة.
+                        اختر التصنيف لإضافة البنود، إنشاء عروض الأسعار كأعمدة متقابلة، إقفالها وتثبيت تواريخها، وإجراء المقارنات واعتماد أقل الأسعار.
                     </p>
                 </div>
 
@@ -44,8 +44,8 @@
                         <div class="mt-1 text-2xl font-extrabold text-white tabular-nums">{{ $stats['quotes_count'] }}</div>
                     </div>
                     <div class="rounded-2xl border border-[#c9a76e]/30 bg-[#1a1814] px-4 py-3">
-                        <div class="text-xs text-[#c9a76e]">المعتمدة</div>
-                        <div class="mt-1 text-2xl font-extrabold text-emerald-400 tabular-nums">{{ $stats['approved_quotes_count'] }}</div>
+                        <div class="text-xs text-[#c9a76e]">اعتمادات الأسعار</div>
+                        <div class="mt-1 text-2xl font-extrabold text-emerald-400 tabular-nums">{{ $stats['price_approvals_count'] }}</div>
                     </div>
                 </div>
             </div>
@@ -128,8 +128,10 @@
                                     <div class="mt-0.5 text-base font-extrabold text-[#0f0e0c] tabular-nums">{{ $category->quotes_count }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-xs text-stone-500">المعتمد</div>
-                                    <div class="mt-0.5 text-base font-extrabold text-emerald-700 tabular-nums">{{ $category->approved_quotes_count }}</div>
+                                    <div class="text-xs text-stone-500">المقفل / الاعتمادات</div>
+                                    <div class="mt-0.5 text-base font-extrabold text-emerald-700 tabular-nums">
+                                        {{ $category->locked_quotes_count }} / {{ $category->price_approvals_count }}
+                                    </div>
                                 </div>
                             </div>
 

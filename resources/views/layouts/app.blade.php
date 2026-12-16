@@ -20,10 +20,10 @@
 
     <div class="flex min-h-screen">
         <!-- Mobile Sidebar Backdrop -->
-        <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-30 hidden bg-[#0f0e0c]/70 backdrop-blur-xs lg:hidden"></div>
+        <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="no-print fixed inset-0 z-30 hidden bg-[#0f0e0c]/70 backdrop-blur-xs lg:hidden"></div>
 
         <!-- Sidebar -->
-        <aside id="app-sidebar" class="fixed inset-y-0 right-0 z-40 flex w-72 translate-x-full flex-col border-l border-[#c9a76e]/20 bg-[#0f0e0c] text-white shadow-2xl transition-transform duration-300 lg:static lg:translate-x-0">
+        <aside id="app-sidebar" class="no-print fixed inset-y-0 right-0 z-40 flex w-72 translate-x-full flex-col border-l border-[#c9a76e]/20 bg-[#0f0e0c] text-white shadow-2xl transition-transform duration-300 lg:static lg:translate-x-0">
             <!-- Brand -->
             <div class="flex items-center justify-between border-b border-white/10 px-5 py-5">
                 <a href="{{ route('categories.index') }}" class="flex items-center gap-3">
@@ -139,7 +139,7 @@
         <!-- Main Content Wrapper -->
         <div class="flex min-w-0 flex-1 flex-col">
             <!-- Top Bar -->
-            <header class="sticky top-0 z-20 flex items-center justify-between border-b border-[#c9a76e]/25 bg-white px-4 py-3.5 lg:px-8">
+            <header class="no-print sticky top-0 z-20 flex items-center justify-between border-b border-[#c9a76e]/25 bg-white px-4 py-3.5 lg:px-8">
                 <div class="flex items-center gap-3">
                     <button type="button" onclick="toggleSidebar(true)" class="rounded-xl border border-stone-200 p-2 text-[#0f0e0c] hover:bg-[#f7f2e8] lg:hidden">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -157,7 +157,7 @@
             </header>
 
             <!-- Flash Messages -->
-            <div class="px-4 pt-4 lg:px-8">
+            <div class="no-print px-4 pt-4 lg:px-8">
                 @if (session('success'))
                     <div class="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 shadow-xs">
                         <div class="flex items-center gap-2.5">

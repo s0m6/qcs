@@ -65,7 +65,8 @@ class DemoDataSeeder extends Seeder
                 'can_view' => true,
                 'can_manage_items' => true,
                 'can_create_quotes' => true,
-                'can_approve_quotes' => false,
+                'can_lock_quotes' => false,
+                'can_approve_prices' => false,
             ],
         ]);
 
@@ -89,10 +90,11 @@ class DemoDataSeeder extends Seeder
             'category_id' => $plumbing->id,
             'title' => 'عرض 1 - مؤسسة النهرين',
             'notes' => 'يشمل التوصيل للموقع وضمان سنتين على المحابس',
-            'status' => QuoteStatus::Approved,
-            'approved_at' => now()->subDays(2)->toDateString(),
-            'approval_notes' => 'معتمد كعرض مرجعي للمرحلة الأولى',
-            'approved_by' => $approver->id,
+            'sort_order' => 1,
+            'status' => QuoteStatus::Locked,
+            'locked_at' => now()->subDays(2)->toDateString(),
+            'lock_notes' => 'تم إقفال الأسعار للمرحلة الأولى',
+            'locked_by' => $approver->id,
             'created_by' => $plumbingEditor->id,
         ]);
 
@@ -100,7 +102,8 @@ class DemoDataSeeder extends Seeder
             'category_id' => $plumbing->id,
             'title' => 'عرض 2 - شركة الإتقان',
             'notes' => 'الأسعار سارية لمدة 15 يوماً',
-            'status' => QuoteStatus::Draft,
+            'sort_order' => 2,
+            'status' => QuoteStatus::Open,
             'created_by' => $plumbingEditor->id,
         ]);
 
@@ -108,7 +111,8 @@ class DemoDataSeeder extends Seeder
             'category_id' => $plumbing->id,
             'title' => 'عرض 3 - متجر الرواد',
             'notes' => 'توريد فوري من المستودع',
-            'status' => QuoteStatus::Draft,
+            'sort_order' => 3,
+            'status' => QuoteStatus::Open,
             'created_by' => $admin->id,
         ]);
 
@@ -156,7 +160,8 @@ class DemoDataSeeder extends Seeder
             'category_id' => $electrical->id,
             'title' => 'عرض 1 - أنوار الخليج',
             'notes' => 'كيابل سعودية مطابقة للمواصفات',
-            'status' => QuoteStatus::Draft,
+            'sort_order' => 1,
+            'status' => QuoteStatus::Open,
             'created_by' => $admin->id,
         ]);
 
@@ -164,7 +169,8 @@ class DemoDataSeeder extends Seeder
             'category_id' => $electrical->id,
             'title' => 'عرض 2 - الطاقة الحديثة',
             'notes' => 'خصم خاص للكميات',
-            'status' => QuoteStatus::Draft,
+            'sort_order' => 2,
+            'status' => QuoteStatus::Open,
             'created_by' => $admin->id,
         ]);
 

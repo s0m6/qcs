@@ -28,7 +28,7 @@
         <div class="rounded-3xl border-b-4 border-[#c9a76e] bg-[#0f0e0c] p-6 text-white shadow-lg">
             <h2 class="text-xl font-extrabold text-[#c9a76e]">الأدوار والصلاحيات (Spatie Permissions)</h2>
             <p class="mt-1 text-sm text-stone-300">
-                تحكم في الأدوار الوظيفية وصلاحيات إنشاء التصنيفات، إدارة البنود، إنشاء عروض الأسعار، واعتمادها.
+                تحكم في الأدوار الوظيفية وصلاحيات إنشاء التصنيفات، إدارة البنود، إنشاء عروض الأسعار وإقفالها، واعتماد الأسعار.
             </p>
         </div>
 

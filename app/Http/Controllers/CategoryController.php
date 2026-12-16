@@ -24,7 +24,8 @@ class CategoryController extends Controller
             ->withCount([
                 'items',
                 'quotes',
-                'quotes as approved_quotes_count' => fn ($query) => $query->where('status', QuoteStatus::Approved->value),
+                'quotes as locked_quotes_count' => fn ($query) => $query->where('status', QuoteStatus::Locked->value),
+                'priceApprovals',
             ])
             ->latest()
             ->get();
@@ -33,7 +34,8 @@ class CategoryController extends Controller
             'categories_count' => $categories->count(),
             'items_count' => $categories->sum('items_count'),
             'quotes_count' => $categories->sum('quotes_count'),
-            'approved_quotes_count' => $categories->sum('approved_quotes_count'),
+            'locked_quotes_count' => $categories->sum('locked_quotes_count'),
+            'price_approvals_count' => $categories->sum('price_approvals_count'),
         ];
 
         return view('categories.index', [
@@ -83,7 +85,8 @@ class CategoryController extends Controller
                     'can_view' => true,
                     'can_manage_items' => true,
                     'can_create_quotes' => true,
-                    'can_approve_quotes' => $user->can('quotes.approve'),
+                    'can_lock_quotes' => $user->can('quotes.lock'),
+                    'can_approve_prices' => $user->can('prices.approve'),
                 ],
             ]);
         }
@@ -99,7 +102,8 @@ class CategoryController extends Controller
 
         $category->load([
             'items',
-            'quotes' => fn ($query) => $query->with(['creator', 'approver', 'attachments', 'prices'])->orderBy('id'),
+            'quotes' => fn ($query) => $query->with(['creator', 'locker', 'attachments', 'prices'])->orderBy('sort_order')->orderBy('id'),
+            'priceApprovals' => fn ($query) => $query->with(['approver'])->orderBy('sort_order')->orderBy('id'),
         ]);
 
         $priceMap = [];
@@ -112,18 +116,60 @@ class CategoryController extends Controller
             }
         }
 
+        $approvalPriceMap = [];
+        foreach ($category->priceApprovals as $approval) {
+            $approvalPriceMap[$approval->id] = $approval->itemPriceMap();
+        }
+
+        $columns = collect();
+        foreach ($category->quotes as $quote) {
+            $columns->push([
+                'type' => 'quote',
+                'sort_order' => (int) $quote->sort_order,
+                'created_ts' => $quote->created_at?->timestamp ?? 0,
+                'id' => $quote->id,
+                'model' => $quote,
+            ]);
+        }
+        foreach ($category->priceApprovals as $approval) {
+            $columns->push([
+                'type' => 'approval',
+                'sort_order' => (int) $approval->sort_order,
+                'created_ts' => $approval->created_at?->timestamp ?? 0,
+                'id' => $approval->id,
+                'model' => $approval,
+            ]);
+        }
+
+        $columns = $columns
+            ->sort(function (array $a, array $b): int {
+                if ($a['sort_order'] !== $b['sort_order']) {
+                    return $a['sort_order'] <=> $b['sort_order'];
+                }
+                if ($a['created_ts'] !== $b['created_ts']) {
+                    return $a['created_ts'] <=> $b['created_ts'];
+                }
+
+                return $a['id'] <=> $b['id'];
+            })
+            ->values();
+
         $user = $request->user();
 
         return view('categories.show', [
             'category' => $category,
             'items' => $category->items,
             'quotes' => $category->quotes,
+            'priceApprovals' => $category->priceApprovals,
+            'columns' => $columns,
             'priceMap' => $priceMap,
+            'approvalPriceMap' => $approvalPriceMap,
             'colorThemes' => Category::COLOR_THEMES,
             'permissions' => [
                 'manage_items' => $user->canInCategory($category, 'manage_items'),
                 'create_quotes' => $user->canInCategory($category, 'create_quotes'),
-                'approve_quotes' => $user->canInCategory($category, 'approve_quotes'),
+                'lock_quotes' => $user->canInCategory($category, 'lock_quotes'),
+                'approve_prices' => $user->canInCategory($category, 'approve_prices'),
                 'compare' => $user->can('compare', $category),
                 'edit_category' => $user->can('update', $category),
                 'delete_category' => $user->can('delete', $category),

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\QuoteStatus;
 use App\Models\Category;
 use App\Models\CategoryItem;
+use App\Models\PriceApproval;
 use App\Models\Quote;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -60,7 +61,7 @@ class CategoryAndQuoteWorkflowTest extends TestCase
             ->assertRedirect();
 
         $quote = Quote::where('title', 'عرض 1')->firstOrFail();
-        $this->assertEquals(QuoteStatus::Draft, $quote->status);
+        $this->assertEquals(QuoteStatus::Open, $quote->status);
         $this->assertCount(1, $quote->attachments);
         Storage::disk('local')->assertExists($quote->attachments->first()->file_path);
 
@@ -80,16 +81,16 @@ class CategoryAndQuoteWorkflowTest extends TestCase
             ]);
     }
 
-    public function test_approved_quote_stores_approval_date_and_locks_prices(): void
+    public function test_quote_can_be_locked_with_date_and_unlocked_again(): void
     {
-        $approver = User::factory()->create(['has_all_categories' => true]);
-        $approver->assignRole('procurement-manager');
+        $manager = User::factory()->create(['has_all_categories' => true]);
+        $manager->assignRole('procurement-manager');
 
-        $category = Category::factory()->create(['created_by' => $approver->id]);
+        $category = Category::factory()->create(['created_by' => $manager->id]);
         $item = CategoryItem::factory()->create(['category_id' => $category->id]);
-        $quote = Quote::factory()->create(['category_id' => $category->id, 'status' => QuoteStatus::Draft]);
+        $quote = Quote::factory()->create(['category_id' => $category->id, 'status' => QuoteStatus::Open]);
 
-        $this->actingAs($approver)
+        $this->actingAs($manager)
             ->postJson(route('categories.quotes.prices', [$category, $quote]), [
                 'prices' => [
                     ['category_item_id' => $item->id, 'price' => 500],
@@ -97,19 +98,21 @@ class CategoryAndQuoteWorkflowTest extends TestCase
             ])
             ->assertOk();
 
-        $this->actingAs($approver)
-            ->post(route('categories.quotes.approve', [$category, $quote]), [
-                'approved_at' => '2026-12-05',
-                'approval_notes' => 'اعتماد نهائي',
+        // Lock quote with date
+        $this->actingAs($manager)
+            ->post(route('categories.quotes.lock', [$category, $quote]), [
+                'locked_at' => '2026-12-05',
+                'lock_notes' => 'إقفال نهائي للمرحلة',
             ])
             ->assertRedirect();
 
         $quote->refresh();
-        $this->assertEquals(QuoteStatus::Approved, $quote->status);
-        $this->assertEquals('2026-12-05', $quote->approved_at?->toDateString());
-        $this->assertEquals($approver->id, $quote->approved_by);
+        $this->assertEquals(QuoteStatus::Locked, $quote->status);
+        $this->assertEquals('2026-12-05', $quote->locked_at?->toDateString());
+        $this->assertEquals($manager->id, $quote->locked_by);
 
-        $this->actingAs($approver)
+        // Editing prices or deleting while locked is blocked
+        $this->actingAs($manager)
             ->postJson(route('categories.quotes.prices', [$category, $quote]), [
                 'prices' => [
                     ['category_item_id' => $item->id, 'price' => 999],
@@ -117,14 +120,33 @@ class CategoryAndQuoteWorkflowTest extends TestCase
             ])
             ->assertStatus(422);
 
-        $this->actingAs($approver)
+        $this->actingAs($manager)
             ->delete(route('categories.quotes.destroy', [$category, $quote]))
             ->assertSessionHasErrors('quote');
+
+        // Unlock quote
+        $this->actingAs($manager)
+            ->post(route('categories.quotes.unlock', [$category, $quote]))
+            ->assertRedirect();
+
+        $quote->refresh();
+        $this->assertEquals(QuoteStatus::Open, $quote->status);
+        $this->assertNull($quote->locked_at);
+        $this->assertNull($quote->locked_by);
+
+        // Editing prices works again after unlock
+        $this->actingAs($manager)
+            ->postJson(route('categories.quotes.prices', [$category, $quote]), [
+                'prices' => [
+                    ['category_item_id' => $item->id, 'price' => 450],
+                ],
+            ])
+            ->assertOk();
 
         $this->assertDatabaseHas('quote_item_prices', [
             'quote_id' => $quote->id,
             'category_item_id' => $item->id,
-            'price' => 500.00,
+            'price' => 450.00,
         ]);
     }
 
@@ -155,9 +177,90 @@ class CategoryAndQuoteWorkflowTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('كيبل 16 ملم');
+        $response->assertSee('اعتماد السعر');
+        $response->assertDontSee('أعلى تفاوت');
+        $response->assertDontSee('الفرق بين الأعلى والأقل إجمالاً');
         $response->assertSee('+25.00');
         $response->assertSee('+25.00%');
         $response->assertSee('-20.00');
         $response->assertSee('-10.00%');
+    }
+
+    public function test_price_approval_saves_immutable_json_snapshot_and_renders_chronologically_with_new_quotes(): void
+    {
+        $manager = User::factory()->create(['name' => 'أحمد المشتريات', 'has_all_categories' => true]);
+        $manager->assignRole('procurement-manager');
+
+        $category = Category::factory()->create(['name' => 'سباكة', 'created_by' => $manager->id]);
+        $item1 = CategoryItem::factory()->create(['category_id' => $category->id, 'name' => 'ماسورة 4 بوصة', 'sort_order' => 1]);
+        $item2 = CategoryItem::factory()->create(['category_id' => $category->id, 'name' => 'محبس دفن', 'sort_order' => 2]);
+
+        $q1 = Quote::factory()->create(['category_id' => $category->id, 'title' => 'عرض 1', 'sort_order' => 1]);
+        $q2 = Quote::factory()->create(['category_id' => $category->id, 'title' => 'عرض 2', 'sort_order' => 2]);
+        $q3 = Quote::factory()->create(['category_id' => $category->id, 'title' => 'عرض 3', 'sort_order' => 3]);
+
+        $q1->prices()->create(['category_item_id' => $item1->id, 'price' => 45]);
+        $q1->prices()->create(['category_item_id' => $item2->id, 'price' => 120]);
+
+        $q2->prices()->create(['category_item_id' => $item1->id, 'price' => 40]);
+        $q2->prices()->create(['category_item_id' => $item2->id, 'price' => 130]);
+
+        $q3->prices()->create(['category_item_id' => $item1->id, 'price' => 48]);
+        $q3->prices()->create(['category_item_id' => $item2->id, 'price' => 115]);
+
+        // Approve lowest prices from the 3 quotes
+        $this->actingAs($manager)
+            ->post(route('categories.price-approvals.store', $category), [
+                'item_ids' => [$item1->id, $item2->id],
+                'quote_ids' => [$q1->id, $q2->id, $q3->id],
+                'base_quote_id' => $q1->id,
+                'title' => 'اعتماد سعر #1',
+                'notes' => 'اعتماد أقل الأسعار للدفعة الأولى',
+            ])
+            ->assertRedirect(route('categories.show', $category));
+
+        $approval = PriceApproval::where('category_id', $category->id)->firstOrFail();
+        $this->assertEquals(4, $approval->sort_order);
+        $this->assertEquals($manager->id, $approval->approved_by);
+        $this->assertNotNull($approval->approved_at);
+        $this->assertEquals(155.00, (float) $approval->total_amount);
+
+        $priceMap = $approval->itemPriceMap();
+        $this->assertEquals(40.0, $priceMap[$item1->id]);
+        $this->assertEquals(115.0, $priceMap[$item2->id]);
+
+        // Now modify quote 2's price and rename quote 3, then add quote 4 after the approval
+        $q2->prices()->where('category_item_id', $item1->id)->update(['price' => 999]);
+        $q3->update(['title' => 'عرض 3 المعدل']);
+
+        $this->actingAs($manager)
+            ->post(route('categories.quotes.store', $category), [
+                'title' => 'عرض 4',
+            ])
+            ->assertRedirect();
+
+        $q4 = Quote::where('title', 'عرض 4')->firstOrFail();
+        $this->assertEquals(5, $q4->sort_order);
+
+        // Verify category page renders columns in chronological order: Q1, Q2, Q3, Approval #1, Q4
+        $showResponse = $this->actingAs($manager)->get(route('categories.show', $category));
+        $showResponse->assertOk();
+        $showResponse->assertSeeInOrder(['عرض 1', 'عرض 2', 'عرض 3 المعدل', 'اعتماد سعر #1', 'عرض 4']);
+        $showResponse->assertSee('40.00');
+        $showResponse->assertSee('115.00');
+        $showResponse->assertDontSee('الإجمالي الكلي لكل عمود');
+
+        // Verify details page still shows frozen snapshot values (40.00 and original title 'عرض 3')
+        $detailsResponse = $this->actingAs($manager)->get(route('categories.price-approvals.show', [$category, $approval]));
+        $detailsResponse->assertOk();
+        $detailsResponse->assertSee('اعتماد سعر #1');
+        $detailsResponse->assertSee('155.00');
+        $detailsResponse->assertSee('شركة نخبة المباني للمقاولات');
+        $detailsResponse->assertDontSee('العروض المرتبطة بهذا الاعتماد');
+        $detailsResponse->assertSee('أحمد المشتريات');
+        $detailsResponse->assertSee('عرض 3');
+        $detailsResponse->assertSee('40.00');
+        $detailsResponse->assertSee('115.00');
+        $detailsResponse->assertDontSee('999.00');
     }
 }

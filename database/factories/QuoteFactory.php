@@ -24,20 +24,21 @@ class QuoteFactory extends Factory
             'category_id' => Category::factory(),
             'title' => 'عرض '.fake()->numberBetween(1, 20),
             'notes' => fake()->sentence(),
-            'status' => QuoteStatus::Draft,
-            'approved_at' => null,
-            'approval_notes' => null,
-            'approved_by' => null,
+            'sort_order' => 0,
+            'status' => QuoteStatus::Open,
+            'locked_at' => null,
+            'lock_notes' => null,
+            'locked_by' => null,
             'created_by' => User::factory(),
         ];
     }
 
-    public function approved(): static
+    public function locked(): static
     {
         return $this->state(fn (): array => [
-            'status' => QuoteStatus::Approved,
-            'approved_at' => now()->toDateString(),
-            'approved_by' => User::factory(),
+            'status' => QuoteStatus::Locked,
+            'locked_at' => now()->toDateString(),
+            'locked_by' => User::factory(),
         ]);
     }
 }

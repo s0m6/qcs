@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CategoryItemController;
+use App\Http\Controllers\PriceApprovalController;
 use App\Http\Controllers\QuoteComparisonController;
 use App\Http\Controllers\QuoteController;
 use App\Http\Controllers\RoleController;
@@ -27,16 +28,20 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/categories/{category}/items/{item}', [CategoryItemController::class, 'update'])->name('categories.items.update');
     Route::delete('/categories/{category}/items/{item}', [CategoryItemController::class, 'destroy'])->name('categories.items.destroy');
 
-    // Quotes & Prices & Approval & Attachments
+    // Quotes & Prices & Lock/Unlock & Attachments
     Route::post('/categories/{category}/quotes', [QuoteController::class, 'store'])->name('categories.quotes.store');
     Route::put('/categories/{category}/quotes/{quote}', [QuoteController::class, 'update'])->name('categories.quotes.update');
     Route::post('/categories/{category}/quotes/{quote}/prices', [QuoteController::class, 'savePrices'])->name('categories.quotes.prices');
-    Route::post('/categories/{category}/quotes/{quote}/approve', [QuoteController::class, 'approve'])->name('categories.quotes.approve');
+    Route::post('/categories/{category}/quotes/{quote}/lock', [QuoteController::class, 'lock'])->name('categories.quotes.lock');
+    Route::post('/categories/{category}/quotes/{quote}/unlock', [QuoteController::class, 'unlock'])->name('categories.quotes.unlock');
     Route::delete('/categories/{category}/quotes/{quote}', [QuoteController::class, 'destroy'])->name('categories.quotes.destroy');
     Route::get('/categories/{category}/quotes/{quote}/attachments/{attachment}', [QuoteController::class, 'downloadAttachment'])->name('categories.quotes.attachments.download');
 
-    // Quote Comparison (opens in new tab)
+    // Quote Comparison & Price Approvals
     Route::match(['get', 'post'], '/categories/{category}/compare', [QuoteComparisonController::class, 'compare'])->name('categories.compare');
+    Route::post('/categories/{category}/price-approvals', [PriceApprovalController::class, 'store'])->name('categories.price-approvals.store');
+    Route::get('/categories/{category}/price-approvals/{priceApproval}', [PriceApprovalController::class, 'show'])->name('categories.price-approvals.show');
+    Route::delete('/categories/{category}/price-approvals/{priceApproval}', [PriceApprovalController::class, 'destroy'])->name('categories.price-approvals.destroy');
 
     // Users & Permissions Management
     Route::resource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);

@@ -36,7 +36,7 @@ class User extends Authenticatable
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class)
-            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_approve_quotes'])
+            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_lock_quotes', 'can_approve_prices'])
             ->withTimestamps();
     }
 
@@ -53,7 +53,8 @@ class User extends Authenticatable
             'view' => ['permission' => 'categories.view', 'pivot' => 'can_view'],
             'manage_items' => ['permission' => 'items.manage', 'pivot' => 'can_manage_items'],
             'create_quotes' => ['permission' => 'quotes.create', 'pivot' => 'can_create_quotes'],
-            'approve_quotes' => ['permission' => 'quotes.approve', 'pivot' => 'can_approve_quotes'],
+            'lock_quotes' => ['permission' => 'quotes.lock', 'pivot' => 'can_lock_quotes'],
+            'approve_prices' => ['permission' => 'prices.approve', 'pivot' => 'can_approve_prices'],
         ];
 
         if (! isset($map[$ability])) {
@@ -73,7 +74,7 @@ class User extends Authenticatable
         }
 
         if ($ability === 'view') {
-            return (bool) ($pivot->can_view || $pivot->can_manage_items || $pivot->can_create_quotes || $pivot->can_approve_quotes);
+            return (bool) ($pivot->can_view || $pivot->can_manage_items || $pivot->can_create_quotes || $pivot->can_lock_quotes || $pivot->can_approve_prices);
         }
 
         return (bool) $pivot->{$map[$ability]['pivot']};
@@ -95,7 +96,8 @@ class User extends Authenticatable
                     $sub->where('category_user.can_view', true)
                         ->orWhere('category_user.can_manage_items', true)
                         ->orWhere('category_user.can_create_quotes', true)
-                        ->orWhere('category_user.can_approve_quotes', true);
+                        ->orWhere('category_user.can_lock_quotes', true)
+                        ->orWhere('category_user.can_approve_prices', true);
                 });
         });
     }

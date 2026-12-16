@@ -50,9 +50,14 @@ class CategoryPolicy
         return $user->canInCategory($category, 'create_quotes');
     }
 
-    public function approveQuotes(User $user, Category $category): bool
+    public function lockQuotes(User $user, Category $category): bool
     {
-        return $user->canInCategory($category, 'approve_quotes');
+        return $user->canInCategory($category, 'lock_quotes');
+    }
+
+    public function approvePrices(User $user, Category $category): bool
+    {
+        return $user->canInCategory($category, 'approve_prices');
     }
 
     public function compare(User $user, Category $category): bool

@@ -12,11 +12,20 @@
 <body class="min-h-screen bg-[#f8f6f2] text-[#0f0e0c]">
     @php
         $lowestQuote = $lowestTotalQuoteId ? $quotes->firstWhere('id', $lowestTotalQuoteId) : null;
-        $maxTotal = collect($summaryTotals)->max('total');
-        $totalSavings = $lowestTotal !== null ? round($maxTotal - $lowestTotal, 2) : 0;
     @endphp
 
     <div class="mx-auto max-w-[1440px] space-y-6 p-4 sm:p-8">
+        <!-- Flash Errors -->
+        @if ($errors->any())
+            <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 shadow-xs">
+                <ul class="list-inside list-disc space-y-0.5 text-xs">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <!-- Solid Dark + Gold Report Header -->
         <div class="rounded-3xl border-b-4 border-[#c9a76e] bg-[#0f0e0c] p-6 text-white shadow-lg">
             <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -70,7 +79,7 @@
         </div>
 
         <!-- Summary Cards -->
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
                 <div class="text-xs font-semibold text-stone-400">العرض الأقل إجمالاً</div>
                 <div class="mt-1.5 truncate text-base font-extrabold text-emerald-700">
@@ -82,19 +91,11 @@
             </div>
 
             <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-                <div class="text-xs font-semibold text-stone-400">الفرق بين الأعلى والأقل إجمالاً</div>
-                <div class="mt-2 text-2xl font-black text-[#9a7840] tabular-nums">
-                    {{ number_format($totalSavings, 2) }}
+                <div class="text-xs font-semibold text-stone-400">إجمالي أقل الأسعار للبنود</div>
+                <div class="mt-2 text-2xl font-black text-emerald-700 tabular-nums">
+                    {{ $hasAnyMinPrice ? number_format($totalApproved, 2) : '—' }}
                 </div>
-                <div class="mt-1 text-xs text-stone-500">إمكانية التوفير عند اختيار الأقل</div>
-            </div>
-
-            <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-                <div class="text-xs font-semibold text-stone-400">إجمالي العرض المرجعي</div>
-                <div class="mt-1.5 truncate text-sm font-bold text-stone-700">{{ $baseQuote->title }}</div>
-                <div class="mt-1 text-2xl font-black text-[#0f0e0c] tabular-nums">
-                    {{ number_format($summaryTotals[$baseQuote->id]['total'], 2) }}
-                </div>
+                <div class="mt-1 text-xs text-stone-500">مجموع أقل سعر لكل بند من العروض المختارة</div>
             </div>
 
             <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
@@ -127,8 +128,8 @@
                                             @endif
                                             <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold {{ $quote->status->badgeClasses() }}">
                                                 {{ $quote->status->label() }}
-                                                @if ($quote->isApproved() && $quote->approved_at)
-                                                    ({{ $quote->approved_at->format('Y-m-d') }})
+                                                @if ($quote->isLocked() && $quote->locked_at)
+                                                    ({{ $quote->locked_at->format('Y-m-d') }})
                                                 @endif
                                             </span>
                                         </div>
@@ -136,8 +137,19 @@
                                 </th>
                             @endforeach
 
-                            <th colspan="2" class="bg-emerald-50 px-4 py-3 text-center text-xs font-extrabold text-emerald-900">
-                                ملخص البند
+                            <th class="bg-emerald-50 px-3 py-2.5 text-center">
+                                @if ($canApprovePrices && $hasAnyMinPrice)
+                                    <button type="button" onclick="openApprovePricesModal()"
+                                            class="no-print inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                        <span>اعتماد السعر</span>
+                                    </button>
+                                    <span class="hidden print:inline text-xs font-extrabold text-emerald-900">ملخص البند</span>
+                                @else
+                                    <span class="text-xs font-extrabold text-emerald-900">ملخص البند</span>
+                                @endif
                             </th>
                         </tr>
 
@@ -152,8 +164,7 @@
                                     <th class="border-l border-stone-200 px-3 py-2.5 text-center">نسبة الفرق %</th>
                                 @endif
                             @endforeach
-                            <th class="border-l border-stone-200 bg-emerald-50/50 px-3 py-2.5 text-center">أقل سعر</th>
-                            <th class="bg-emerald-50/50 px-3 py-2.5 text-center">أعلى تفاوت</th>
+                            <th class="bg-emerald-50/50 px-3 py-2.5 text-center font-extrabold text-emerald-900">أقل سعر</th>
                         </tr>
                     </thead>
 
@@ -222,18 +233,8 @@
                                     @endif
                                 @endforeach
 
-                                <td class="border-l border-stone-100 bg-emerald-50/40 px-3 py-3 text-center text-xs font-extrabold text-emerald-800 tabular-nums">
+                                <td class="bg-emerald-50/40 px-3 py-3 text-center text-xs font-extrabold text-emerald-800 tabular-nums">
                                     {{ $row['min_price'] !== null ? number_format($row['min_price'], 2) : '—' }}
-                                </td>
-                                <td class="bg-emerald-50/40 px-3 py-3 text-center text-xs font-bold text-stone-700 tabular-nums">
-                                    @if ($row['spread'] !== null)
-                                        <div>{{ number_format($row['spread'], 2) }}</div>
-                                        @if ($row['spread_percent'] !== null)
-                                            <div class="text-[10px] text-stone-500">({{ number_format($row['spread_percent'], 1) }}%)</div>
-                                        @endif
-                                    @else
-                                        —
-                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -269,11 +270,8 @@
                                 @endif
                             @endforeach
 
-                            <td class="border-l border-white/10 px-3 py-4 text-center text-sm font-black text-emerald-300 tabular-nums">
-                                {{ $lowestTotal !== null ? number_format($lowestTotal, 2) : '—' }}
-                            </td>
-                            <td class="px-3 py-4 text-center text-xs font-bold text-[#c9a76e] tabular-nums">
-                                توفير {{ number_format($totalSavings, 2) }}
+                            <td class="px-3 py-4 text-center text-sm font-black text-emerald-300 tabular-nums">
+                                {{ $hasAnyMinPrice ? number_format($totalApproved, 2) : '—' }}
                             </td>
                         </tr>
                     </tfoot>
@@ -281,5 +279,73 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal: Confirm Price Approval -->
+    @if ($canApprovePrices && $hasAnyMinPrice)
+        <div id="approve-prices-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
+            <div class="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
+                <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
+                    <h3 class="text-base font-bold text-[#c9a76e]">اعتماد أقل الأسعار وحفظها في التصنيف</h3>
+                    <button type="button" onclick="closeApprovePricesModal()" class="rounded-lg p-1 text-stone-300 hover:bg-white/10">✕</button>
+                </div>
+
+                <form method="POST" action="{{ route('categories.price-approvals.store', $category) }}" class="space-y-4 p-6">
+                    @csrf
+                    @foreach ($items as $item)
+                        <input type="hidden" name="item_ids[]" value="{{ $item->id }}">
+                    @endforeach
+                    @foreach ($quotes as $q)
+                        <input type="hidden" name="quote_ids[]" value="{{ $q->id }}">
+                    @endforeach
+                    <input type="hidden" name="base_quote_id" value="{{ $baseQuote->id }}">
+
+                    <div class="rounded-2xl border border-[#c9a76e]/50 bg-[#f7f2e8] p-4 text-xs leading-relaxed text-[#0f0e0c]">
+                        سيتم أخذ <strong>أقل سعر لكل بند</strong> من العروض الـ ({{ $quotes->count() }}) المقارنة وحفظها كعمود جديد باسم <strong>اعتماد سعر</strong> في صفحة التصنيف، مع حفظ لقطة ثابتة للأرقام وبيانات العروض المرتبطة وتاريخ ووقت الاعتماد.
+                        <div class="mt-2 flex items-center justify-between border-t border-[#c9a76e]/30 pt-2 font-extrabold">
+                            <span>إجمالي أقل الأسعار المعتمدة:</span>
+                            <span class="text-sm text-emerald-700 tabular-nums">{{ number_format($totalApproved, 2) }}</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1.5 block text-sm font-semibold text-[#0f0e0c]">عنوان عمود الاعتماد</label>
+                        <input type="text" name="title" value="اعتماد سعر #{{ $nextApprovalNumber }}" required
+                               class="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20">
+                    </div>
+
+                    <div>
+                        <label class="mb-1.5 block text-sm font-semibold text-[#0f0e0c]">ملاحظات الاعتماد (اختياري)</label>
+                        <textarea name="notes" rows="2" placeholder="أي ملاحظات حول هذا الاعتماد..."
+                                  class="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20"></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeApprovePricesModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-100">إلغاء</button>
+                        <button type="submit" class="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-extrabold text-white shadow-xs hover:bg-emerald-700">
+                            تأكيد اعتماد السعر
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            function openApprovePricesModal() {
+                const modal = document.getElementById('approve-prices-modal');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+            }
+
+            function closeApprovePricesModal() {
+                const modal = document.getElementById('approve-prices-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            }
+        </script>
+    @endif
 </body>
 </html>

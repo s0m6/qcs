@@ -28,7 +28,8 @@
                             'can_view' => (bool) $c->pivot->can_view,
                             'can_manage_items' => (bool) $c->pivot->can_manage_items,
                             'can_create_quotes' => (bool) $c->pivot->can_create_quotes,
-                            'can_approve_quotes' => (bool) $c->pivot->can_approve_quotes,
+                            'can_lock_quotes' => (bool) $c->pivot->can_lock_quotes,
+                            'can_approve_prices' => (bool) $c->pivot->can_approve_prices,
                         ],
                     ]),
                 ],
@@ -82,7 +83,8 @@
                                                     $perms = [];
                                                     if ($cat->pivot->can_manage_items) $perms[] = 'بنود';
                                                     if ($cat->pivot->can_create_quotes) $perms[] = 'عروض';
-                                                    if ($cat->pivot->can_approve_quotes) $perms[] = 'اعتماد';
+                                                    if ($cat->pivot->can_lock_quotes) $perms[] = 'إقفال';
+                                                    if ($cat->pivot->can_approve_prices) $perms[] = 'اعتماد أسعار';
                                                     if (empty($perms)) $perms[] = 'عرض';
                                                 @endphp
                                                 <span class="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-[#faf8f4] px-2 py-0.5 text-[11px] font-semibold text-[#0f0e0c]">
@@ -191,7 +193,8 @@
                                         <th class="px-3 py-2.5 text-center font-bold">عرض</th>
                                         <th class="px-3 py-2.5 text-center font-bold">إدارة البنود</th>
                                         <th class="px-3 py-2.5 text-center font-bold">إنشاء عروض وأسعار</th>
-                                        <th class="px-3 py-2.5 text-center font-bold">اعتماد العروض</th>
+                                        <th class="px-3 py-2.5 text-center font-bold">إقفال/فك العروض</th>
+                                        <th class="px-3 py-2.5 text-center font-bold">اعتماد الأسعار</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-stone-100">
@@ -214,8 +217,13 @@
                                                        class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-[#0f0e0c]">
                                             </td>
                                             <td class="px-3 py-2.5 text-center">
-                                                <input type="checkbox" name="category_permissions[{{ $category->id }}][can_approve_quotes]" value="1"
-                                                       data-cat-id="{{ $category->id }}" data-perm="can_approve_quotes"
+                                                <input type="checkbox" name="category_permissions[{{ $category->id }}][can_lock_quotes]" value="1"
+                                                       data-cat-id="{{ $category->id }}" data-perm="can_lock_quotes"
+                                                       class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-amber-600">
+                                            </td>
+                                            <td class="px-3 py-2.5 text-center">
+                                                <input type="checkbox" name="category_permissions[{{ $category->id }}][can_approve_prices]" value="1"
+                                                       data-cat-id="{{ $category->id }}" data-perm="can_approve_prices"
                                                        class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-emerald-600">
                                             </td>
                                         </tr>

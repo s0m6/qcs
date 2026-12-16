@@ -18,10 +18,11 @@ class Quote extends Model
         'category_id',
         'title',
         'notes',
+        'sort_order',
         'status',
-        'approved_at',
-        'approval_notes',
-        'approved_by',
+        'locked_at',
+        'lock_notes',
+        'locked_by',
         'created_by',
     ];
 
@@ -29,7 +30,8 @@ class Quote extends Model
     {
         return [
             'status' => QuoteStatus::class,
-            'approved_at' => 'date',
+            'locked_at' => 'date',
+            'sort_order' => 'integer',
         ];
     }
 
@@ -43,9 +45,9 @@ class Quote extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function approver(): BelongsTo
+    public function locker(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'approved_by');
+        return $this->belongsTo(User::class, 'locked_by');
     }
 
     public function attachments(): HasMany
@@ -58,14 +60,14 @@ class Quote extends Model
         return $this->hasMany(QuoteItemPrice::class);
     }
 
-    public function isApproved(): bool
+    public function isLocked(): bool
     {
-        return $this->status === QuoteStatus::Approved;
+        return $this->status === QuoteStatus::Locked;
     }
 
-    public function isDraft(): bool
+    public function isOpen(): bool
     {
-        return $this->status === QuoteStatus::Draft;
+        return $this->status === QuoteStatus::Open;
     }
 
     public function totalAmount(): float

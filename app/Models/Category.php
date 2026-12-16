@@ -85,13 +85,26 @@ class Category extends Model
 
     public function quotes(): HasMany
     {
-        return $this->hasMany(Quote::class)->orderBy('id');
+        return $this->hasMany(Quote::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function priceApprovals(): HasMany
+    {
+        return $this->hasMany(PriceApproval::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function nextColumnSortOrder(): int
+    {
+        $maxQuoteOrder = (int) ($this->quotes()->max('sort_order') ?? 0);
+        $maxApprovalOrder = (int) ($this->priceApprovals()->max('sort_order') ?? 0);
+
+        return max($maxQuoteOrder, $maxApprovalOrder) + 1;
     }
 
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
-            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_approve_quotes'])
+            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_lock_quotes', 'can_approve_prices'])
             ->withTimestamps();
     }
 

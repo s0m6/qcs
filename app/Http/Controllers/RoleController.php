@@ -15,7 +15,7 @@ class RoleController extends Controller
 {
     public const ROLE_LABELS = [
         'super-admin' => 'مدير النظام (كامل الصلاحيات)',
-        'procurement-manager' => 'مدير المشتريات والاعتماد',
+        'procurement-manager' => 'مدير المشتريات واعتماد الأسعار',
         'quote-editor' => 'مدخل عروض الأسعار',
         'viewer' => 'مطلع فقط',
     ];

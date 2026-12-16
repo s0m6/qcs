@@ -34,7 +34,8 @@ class QuoteController extends Controller
             'category_id' => $category->id,
             'title' => trim($validated['title']),
             'notes' => $validated['notes'] ?? null,
-            'status' => QuoteStatus::Draft,
+            'sort_order' => $category->nextColumnSortOrder(),
+            'status' => QuoteStatus::Open,
             'created_by' => $request->user()->id,
         ]);
 
@@ -50,8 +51,8 @@ class QuoteController extends Controller
         abort_unless($quote->category_id === $category->id, 404);
         $this->authorize('createQuotes', $category);
 
-        if ($quote->isApproved()) {
-            return back()->withErrors(['quote' => 'هذا العرض معتمد ومقفل ولا يمكن تعديل بياناته.']);
+        if ($quote->isLocked()) {
+            return back()->withErrors(['quote' => 'هذا العرض مقفل ولا يمكن تعديل بياناته قبل فك الإقفال.']);
         }
 
         $validated = $request->validate([
@@ -76,9 +77,9 @@ class QuoteController extends Controller
         abort_unless($quote->category_id === $category->id, 404);
         $this->authorize('createQuotes', $category);
 
-        if ($quote->isApproved()) {
+        if ($quote->isLocked()) {
             return response()->json([
-                'message' => 'هذا العرض معتمد ومقفل ولا يمكن تعديل أسعاره.',
+                'message' => 'هذا العرض مقفل ولا يمكن تعديل أسعاره قبل فك الإقفال.',
             ], 422);
         }
 
@@ -121,31 +122,50 @@ class QuoteController extends Controller
         ]);
     }
 
-    public function approve(Request $request, Category $category, Quote $quote): RedirectResponse
+    public function lock(Request $request, Category $category, Quote $quote): RedirectResponse
     {
         abort_unless($quote->category_id === $category->id, 404);
-        $this->authorize('approveQuotes', $category);
+        $this->authorize('lockQuotes', $category);
 
-        if ($quote->isApproved()) {
-            return back()->withErrors(['quote' => 'هذا العرض معتمد مسبقاً.']);
+        if ($quote->isLocked()) {
+            return back()->withErrors(['quote' => 'هذا العرض مقفل مسبقاً.']);
         }
 
         $validated = $request->validate([
-            'approved_at' => ['required', 'date'],
-            'approval_notes' => ['nullable', 'string', 'max:1000'],
+            'locked_at' => ['required', 'date'],
+            'lock_notes' => ['nullable', 'string', 'max:1000'],
         ], [
-            'approved_at.required' => 'يرجى تحديد تاريخ الاعتماد.',
-            'approved_at.date' => 'تاريخ الاعتماد غير صالح.',
+            'locked_at.required' => 'يرجى تحديد تاريخ الإقفال.',
+            'locked_at.date' => 'تاريخ الإقفال غير صالح.',
         ]);
 
         $quote->update([
-            'status' => QuoteStatus::Approved,
-            'approved_at' => $validated['approved_at'],
-            'approval_notes' => $validated['approval_notes'] ?? null,
-            'approved_by' => $request->user()->id,
+            'status' => QuoteStatus::Locked,
+            'locked_at' => $validated['locked_at'],
+            'lock_notes' => $validated['lock_notes'] ?? null,
+            'locked_by' => $request->user()->id,
         ]);
 
-        return back()->with('success', "تم اعتماد عرض السعر «{$quote->title}» بتاريخ {$validated['approved_at']} وإقفال أسعاره بنجاح.");
+        return back()->with('success', "تم إقفال عرض السعر «{$quote->title}» بتاريخ {$validated['locked_at']} بنجاح.");
+    }
+
+    public function unlock(Category $category, Quote $quote): RedirectResponse
+    {
+        abort_unless($quote->category_id === $category->id, 404);
+        $this->authorize('lockQuotes', $category);
+
+        if (! $quote->isLocked()) {
+            return back()->withErrors(['quote' => 'هذا العرض مفتوح بالفعل.']);
+        }
+
+        $quote->update([
+            'status' => QuoteStatus::Open,
+            'locked_at' => null,
+            'lock_notes' => null,
+            'locked_by' => null,
+        ]);
+
+        return back()->with('success', "تم فك إقفال عرض السعر «{$quote->title}» بنجاح ويمكن الآن تعديله.");
     }
 
     public function destroy(Category $category, Quote $quote): RedirectResponse
@@ -153,8 +173,8 @@ class QuoteController extends Controller
         abort_unless($quote->category_id === $category->id, 404);
         $this->authorize('createQuotes', $category);
 
-        if ($quote->isApproved()) {
-            return back()->withErrors(['quote' => 'لا يمكن حذف عرض سعر معتمد.']);
+        if ($quote->isLocked()) {
+            return back()->withErrors(['quote' => 'لا يمكن حذف عرض سعر مقفل قبل فك إقفاله.']);
         }
 
         foreach ($quote->attachments as $attachment) {

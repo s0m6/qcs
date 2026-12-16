@@ -16,7 +16,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'categories.delete' => 'حذف التصنيفات',
         'items.manage' => 'إضافة وتعديل وحذف البنود',
         'quotes.create' => 'إنشاء عروض الأسعار وإدخال الأسعار',
-        'quotes.approve' => 'اعتماد عروض الأسعار وإقفالها',
+        'quotes.lock' => 'إقفال وفك إقفال عروض الأسعار',
+        'prices.approve' => 'اعتماد الأسعار من المقارنة',
         'quotes.compare' => 'مقارنة عروض الأسعار',
         'users.manage' => 'إدارة المستخدمين',
         'roles.manage' => 'إدارة الأدوار والصلاحيات',
@@ -46,7 +47,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'categories.edit',
             'items.manage',
             'quotes.create',
-            'quotes.approve',
+            'quotes.lock',
+            'prices.approve',
             'quotes.compare',
         ]);
 
