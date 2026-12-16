@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function (): void {
     Route::match(['get', 'post'], '/categories/{category}/compare', [QuoteComparisonController::class, 'compare'])->name('categories.compare');
     Route::post('/categories/{category}/price-approvals', [PriceApprovalController::class, 'store'])->name('categories.price-approvals.store');
     Route::get('/categories/{category}/price-approvals/{priceApproval}', [PriceApprovalController::class, 'show'])->name('categories.price-approvals.show');
+    Route::post('/categories/{category}/price-approvals/{priceApproval}/pdf', [PriceApprovalController::class, 'pdf'])->name('categories.price-approvals.pdf');
     Route::delete('/categories/{category}/price-approvals/{priceApproval}', [PriceApprovalController::class, 'destroy'])->name('categories.price-approvals.destroy');
 
     // Users & Permissions Management

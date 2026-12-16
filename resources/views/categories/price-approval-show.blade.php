@@ -8,9 +8,9 @@
         <button type="button" onclick="openPrintPdfModal()"
                 class="no-print inline-flex items-center gap-1.5 rounded-xl bg-[#c9a76e] px-3.5 py-2 text-xs font-extrabold text-[#0f0e0c] shadow-xs transition hover:bg-[#b8955b]">
             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <span>طباعة</span>
+            <span>تصدير PDF</span>
         </button>
         <a href="{{ route('categories.show', $category) }}"
            class="no-print inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0f0e0c] transition hover:bg-[#f7f2e8]">
@@ -148,23 +148,6 @@
                             </tr>
                         @endforeach
                     </tbody>
-                    <tfoot>
-                        <tr class="border-t-2 border-[#c9a76e] bg-[#0f0e0c] text-white">
-                            <td class="border-l border-white/10 px-3 py-4 text-center text-xs font-bold text-[#c9a76e]">Σ</td>
-                            <td class="border-l border-white/10 px-4 py-4 text-xs font-extrabold text-[#c9a76e]">الإجمالي الكلي</td>
-                            @foreach ($snapshotQuotes as $sq)
-                                <td class="border-l border-white/10 px-4 py-4 text-center text-sm font-extrabold tabular-nums">
-                                    {{ number_format((float) ($sq['total'] ?? 0), 2) }}
-                                </td>
-                            @endforeach
-                            <td class="border-l border-white/10 px-4 py-4 text-center text-base font-black text-emerald-300 tabular-nums">
-                                {{ number_format((float) $approval->total_amount, 2) }}
-                            </td>
-                            <td class="px-4 py-4 text-center text-xs font-bold text-[#c9a76e]">
-                                {{ count($snapshotItems) }} بند
-                            </td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         </div>
@@ -172,10 +155,13 @@
 
     <!-- Modal: Pre-Print / Save PDF Price Review -->
     <div id="print-pdf-modal" data-modal class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
-        <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <form method="POST" action="{{ route('categories.price-approvals.pdf', [$category, $approval]) }}"
+              onsubmit="closeModal('print-pdf-modal')"
+              class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            @csrf
             <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
                 <div>
-                    <h3 class="text-base font-bold text-[#c9a76e]">تجهيز ملف PDF للطباعة والحفظ</h3>
+                    <h3 class="text-base font-bold text-[#c9a76e]">تجهيز وتصدير ملف PDF</h3>
                     <p class="mt-0.5 text-xs text-stone-300">يمكنك مراجعة الأسعار أو تعديلها لملف الـ PDF فقط دون التأثير على بيانات النظام.</p>
                 </div>
                 <button type="button" onclick="closeModal('print-pdf-modal')" class="rounded-lg p-1 text-stone-300 hover:bg-white/10">✕</button>
@@ -186,7 +172,7 @@
                     <div class="flex items-center gap-2">
                         <span class="font-bold text-stone-600">حالة بيانات الملف:</span>
                         <span id="pdf-source-badge" class="rounded-full bg-emerald-100 px-3 py-1 font-extrabold text-emerald-800">
-                            وفق بيانات النظام (اعتماد السعر)
+                            تسعير معتمد (وفق بيانات النظام)
                         </span>
                     </div>
                     <button type="button" onclick="resetPdfPrices()"
@@ -221,19 +207,17 @@
                                         @endif
                                     </td>
                                     <td class="px-3 py-2">
-                                        <input type="number"
-                                               step="0.01"
-                                               min="0"
+                                        <input type="text"
+                                               name="prices[{{ $index }}]"
                                                value="{{ $rawVal }}"
                                                data-index="{{ $index }}"
                                                data-original="{{ $rawVal }}"
-                                               oninput="updatePdfPreviewState()"
+                                               oninput="sanitizeEnglishDigits(this); updatePdfPreviewState()"
                                                lang="en"
                                                inputmode="decimal"
-                                               dir="rtl"
-                                               style="font-family: ui-sans-serif, system-ui, 'Cairo', sans-serif;"
-                                               placeholder="أدخل السعر..."
-                                               class="pdf-price-input w-full rounded-xl border border-stone-200 bg-[#faf8f4] px-3 py-1.5 text-right text-sm font-bold text-[#0f0e0c] tabular-nums outline-none transition placeholder:text-right focus:border-[#c9a76e] focus:bg-white focus:ring-2 focus:ring-[#c9a76e]/25">
+                                               dir="ltr"
+                                               placeholder="0.00"
+                                               class="pdf-price-input num-en w-full rounded-xl border border-stone-200 bg-[#faf8f4] px-3 py-1.5 text-center text-sm font-bold text-[#0f0e0c] tabular-nums outline-none transition focus:border-[#c9a76e] focus:bg-white focus:ring-2 focus:ring-[#c9a76e]/25">
                                     </td>
                                 </tr>
                             @endforeach
@@ -241,7 +225,7 @@
                         <tfoot>
                             <tr class="border-t border-stone-200 bg-[#f7f2e8] text-xs font-extrabold text-[#0f0e0c]">
                                 <td colspan="2" class="border-l border-stone-200 px-4 py-2.5">إجمالي الأسعار في ملف PDF</td>
-                                <td id="pdf-modal-total" lang="en" class="px-4 py-2.5 text-center text-sm font-black text-emerald-800 tabular-nums">
+                                <td id="pdf-modal-total" lang="en" class="num-en px-4 py-2.5 text-center text-sm font-black text-emerald-800 tabular-nums">
                                     {{ number_format((float) $approval->total_amount, 2) }}
                                 </td>
                             </tr>
@@ -252,70 +236,15 @@
 
             <div class="flex items-center justify-end gap-2 border-t border-stone-200 bg-stone-50 px-6 py-4">
                 <button type="button" onclick="closeModal('print-pdf-modal')" class="rounded-xl px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-200/70">إلغاء</button>
-                <button type="button" onclick="generateAndPrintPdf()"
+                <button type="submit"
                         class="inline-flex items-center gap-2 rounded-xl bg-[#0f0e0c] px-6 py-2.5 text-sm font-extrabold text-[#c9a76e] shadow-xs transition hover:bg-[#24211c]">
-                    <span>حفظ كـ PDF / طباعة</span>
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>إنشاء وتحميل ملف PDF</span>
                 </button>
             </div>
-        </div>
-    </div>
-
-    <!-- Dedicated Print-Only PDF Sheet -->
-    <div id="print-sheet" class="hidden print:block p-6 text-[#0f0e0c]" style="font-family: 'Cairo', ui-sans-serif, system-ui, sans-serif;">
-        <div class="border-b-2 border-[#0f0e0c] pb-4 mb-5 flex items-start justify-between gap-4">
-            <div>
-                <h1 class="text-xl font-black text-[#0f0e0c]">شركة نخبة المباني للمقاولات</h1>
-                <div class="mt-1 text-sm font-bold text-stone-700">بيان أسعار البنود المعتمدة — {{ $category->name }} ({{ $approval->title }})</div>
-            </div>
-            <div class="text-left text-xs space-y-1 text-stone-700">
-                <div><strong>تاريخ الطباعة:</strong> <span id="print-date-val" class="tabular-nums" style="font-family: ui-sans-serif, system-ui, sans-serif;">{{ now()->format('Y-m-d H:i') }}</span></div>
-                <div><strong>تاريخ الاعتماد:</strong> <span class="tabular-nums" style="font-family: ui-sans-serif, system-ui, sans-serif;">{{ $approval->approved_at?->format('Y-m-d H:i') }}</span></div>
-            </div>
-        </div>
-
-        <div class="mb-4 rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-xs font-bold">
-            <span>حالة البيانات: </span>
-            <span id="print-source-status">مُنتج وفق بيانات النظام (اعتماد السعر)</span>
-        </div>
-
-        <table class="w-full border-collapse border border-stone-400 text-right text-sm">
-            <thead>
-                <tr class="bg-stone-100 text-xs font-extrabold text-[#0f0e0c]">
-                    <th class="w-16 border border-stone-400 px-3 py-2.5 text-center">م</th>
-                    <th class="border border-stone-400 px-4 py-2.5">اسم البند</th>
-                    <th class="w-40 border border-stone-400 px-4 py-2.5 text-center">السعر</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($snapshotItems as $index => $sItem)
-                    @php
-                        $minPrice = $sItem['min_price'] ?? null;
-                    @endphp
-                    <tr>
-                        <td class="border border-stone-300 px-3 py-2 text-center text-xs font-bold tabular-nums" style="font-family: ui-sans-serif, system-ui, sans-serif;">
-                            {{ $index + 1 }}
-                        </td>
-                        <td class="border border-stone-300 px-4 py-2 font-semibold">
-                            {{ $sItem['name'] ?? '—' }}
-                            @if (! empty($sItem['unit']))
-                                <span class="text-xs text-stone-500">({{ $sItem['unit'] }})</span>
-                            @endif
-                        </td>
-                        <td id="print-price-{{ $index }}" class="border border-stone-300 px-4 py-2 text-center font-extrabold tabular-nums" style="font-family: ui-sans-serif, system-ui, sans-serif;">
-                            {{ $minPrice !== null ? number_format((float) $minPrice, 2) : '—' }}
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-            <tfoot>
-                <tr class="bg-stone-100 font-extrabold">
-                    <td colspan="2" class="border border-stone-400 px-4 py-2.5 text-sm">الإجمالي</td>
-                    <td id="print-total-val" class="border border-stone-400 px-4 py-2.5 text-center text-base font-black tabular-nums" style="font-family: ui-sans-serif, system-ui, sans-serif;">
-                        {{ number_format((float) $approval->total_amount, 2) }}
-                    </td>
-                </tr>
-            </tfoot>
-        </table>
+        </form>
     </div>
 @endsection
 
@@ -324,6 +253,19 @@
     function openPrintPdfModal() {
         updatePdfPreviewState();
         openModal('print-pdf-modal');
+    }
+
+    function sanitizeEnglishDigits(input) {
+        const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '٫', '،'];
+        const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '.'];
+        let val = input.value;
+        arabic.forEach((ch, idx) => {
+            val = val.split(ch).join(english[idx]);
+        });
+        val = val.replace(/[^0-9.]/g, '');
+        if (input.value !== val) {
+            input.value = val;
+        }
     }
 
     function resetPdfPrices() {
@@ -357,10 +299,10 @@
         const badge = document.getElementById('pdf-source-badge');
         if (badge) {
             if (modified) {
-                badge.textContent = 'تم إجراء تعديل بالسعر (خاص بالملف فقط)';
+                badge.textContent = 'تسعير معدل (خاص بالملف فقط)';
                 badge.className = 'rounded-full bg-amber-100 px-3 py-1 font-extrabold text-amber-800';
             } else {
-                badge.textContent = 'وفق بيانات النظام (اعتماد السعر)';
+                badge.textContent = 'تسعير معتمد (وفق بيانات النظام)';
                 badge.className = 'rounded-full bg-emerald-100 px-3 py-1 font-extrabold text-emerald-800';
             }
         }
@@ -372,55 +314,6 @@
                 maximumFractionDigits: 2
             });
         }
-
-        return { modified, total };
-    }
-
-    function generateAndPrintPdf() {
-        const state = updatePdfPreviewState();
-        const inputs = Array.from(document.querySelectorAll('.pdf-price-input'));
-
-        inputs.forEach((input) => {
-            const idx = input.dataset.index;
-            const cell = document.getElementById(`print-price-${idx}`);
-            if (!cell) return;
-
-            const val = input.value.trim();
-            if (val === '' || isNaN(parseFloat(val))) {
-                cell.textContent = '—';
-            } else {
-                cell.textContent = parseFloat(val).toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-            }
-        });
-
-        const printTotal = document.getElementById('print-total-val');
-        if (printTotal) {
-            printTotal.textContent = state.total.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-        }
-
-        const statusEl = document.getElementById('print-source-status');
-        if (statusEl) {
-            statusEl.textContent = state.modified
-                ? 'تم إجراء تعديل يدوي على السعر (لا يؤثر على بيانات النظام)'
-                : 'مُنتج وفق بيانات النظام (اعتماد السعر)';
-        }
-
-        const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        const formattedNow = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-        const dateEl = document.getElementById('print-date-val');
-        if (dateEl) {
-            dateEl.textContent = formattedNow;
-        }
-
-        closeModal('print-pdf-modal');
-        window.print();
     }
 </script>
 @endpush

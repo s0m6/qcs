@@ -18,6 +18,7 @@ class RoleController extends Controller
         'procurement-manager' => 'مدير المشتريات واعتماد الأسعار',
         'quote-editor' => 'مدخل عروض الأسعار',
         'viewer' => 'مطلع فقط',
+        'approvals-viewer' => 'مطلع على الاعتمادات فقط',
     ];
 
     public function index(Request $request): View

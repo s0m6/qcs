@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'إدارة المستخدمين - ميزان العروض')
+@section('title', 'إدارة المستخدمين - نظام مقارنة العروض')
 @section('page_title', 'قسم المستخدمين')
 
 @section('header_actions')
@@ -30,6 +30,7 @@
                             'can_create_quotes' => (bool) $c->pivot->can_create_quotes,
                             'can_lock_quotes' => (bool) $c->pivot->can_lock_quotes,
                             'can_approve_prices' => (bool) $c->pivot->can_approve_prices,
+                            'can_view_approvals_only' => (bool) $c->pivot->can_view_approvals_only,
                         ],
                     ]),
                 ],
@@ -81,11 +82,15 @@
                                             @foreach ($user->categories as $cat)
                                                 @php
                                                     $perms = [];
-                                                    if ($cat->pivot->can_manage_items) $perms[] = 'بنود';
-                                                    if ($cat->pivot->can_create_quotes) $perms[] = 'عروض';
-                                                    if ($cat->pivot->can_lock_quotes) $perms[] = 'إقفال';
-                                                    if ($cat->pivot->can_approve_prices) $perms[] = 'اعتماد أسعار';
-                                                    if (empty($perms)) $perms[] = 'عرض';
+                                                    if ($cat->pivot->can_view_approvals_only) {
+                                                        $perms[] = 'اعتمادات فقط';
+                                                    } else {
+                                                        if ($cat->pivot->can_manage_items) $perms[] = 'بنود';
+                                                        if ($cat->pivot->can_create_quotes) $perms[] = 'عروض';
+                                                        if ($cat->pivot->can_lock_quotes) $perms[] = 'إقفال';
+                                                        if ($cat->pivot->can_approve_prices) $perms[] = 'اعتماد أسعار';
+                                                        if (empty($perms)) $perms[] = 'عرض';
+                                                    }
                                                 @endphp
                                                 <span class="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-[#faf8f4] px-2 py-0.5 text-[11px] font-semibold text-[#0f0e0c]">
                                                     <strong>{{ $cat->name }}:</strong>
@@ -195,6 +200,7 @@
                                         <th class="px-3 py-2.5 text-center font-bold">إنشاء عروض وأسعار</th>
                                         <th class="px-3 py-2.5 text-center font-bold">إقفال/فك العروض</th>
                                         <th class="px-3 py-2.5 text-center font-bold">اعتماد الأسعار</th>
+                                        <th class="px-3 py-2.5 text-center font-bold">الاعتمادات فقط</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-stone-100">
@@ -225,6 +231,11 @@
                                                 <input type="checkbox" name="category_permissions[{{ $category->id }}][can_approve_prices]" value="1"
                                                        data-cat-id="{{ $category->id }}" data-perm="can_approve_prices"
                                                        class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-emerald-600">
+                                            </td>
+                                            <td class="px-3 py-2.5 text-center">
+                                                <input type="checkbox" name="category_permissions[{{ $category->id }}][can_view_approvals_only]" value="1"
+                                                       data-cat-id="{{ $category->id }}" data-perm="can_view_approvals_only"
+                                                       class="cat-perm-cb h-4 w-4 rounded border-stone-300 text-[#c9a76e]">
                                             </td>
                                         </tr>
                                     @endforeach

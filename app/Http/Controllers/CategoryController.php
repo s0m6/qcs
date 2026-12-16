@@ -106,8 +106,15 @@ class CategoryController extends Controller
             'priceApprovals' => fn ($query) => $query->with(['approver'])->orderBy('sort_order')->orderBy('id'),
         ]);
 
+        $user = $request->user();
+        $canViewQuotes = $user->canInCategory($category, 'view_quotes');
+        $canViewApprovals = $user->canInCategory($category, 'view_approvals');
+
+        $visibleQuotes = $canViewQuotes ? $category->quotes : collect();
+        $visibleApprovals = $canViewApprovals ? $category->priceApprovals : collect();
+
         $priceMap = [];
-        foreach ($category->quotes as $quote) {
+        foreach ($visibleQuotes as $quote) {
             $priceMap[$quote->id] = [];
             foreach ($quote->prices as $priceRow) {
                 $priceMap[$quote->id][$priceRow->category_item_id] = $priceRow->price !== null
@@ -117,12 +124,12 @@ class CategoryController extends Controller
         }
 
         $approvalPriceMap = [];
-        foreach ($category->priceApprovals as $approval) {
+        foreach ($visibleApprovals as $approval) {
             $approvalPriceMap[$approval->id] = $approval->itemPriceMap();
         }
 
         $columns = collect();
-        foreach ($category->quotes as $quote) {
+        foreach ($visibleQuotes as $quote) {
             $columns->push([
                 'type' => 'quote',
                 'sort_order' => (int) $quote->sort_order,
@@ -131,7 +138,7 @@ class CategoryController extends Controller
                 'model' => $quote,
             ]);
         }
-        foreach ($category->priceApprovals as $approval) {
+        foreach ($visibleApprovals as $approval) {
             $columns->push([
                 'type' => 'approval',
                 'sort_order' => (int) $approval->sort_order,
@@ -154,18 +161,18 @@ class CategoryController extends Controller
             })
             ->values();
 
-        $user = $request->user();
-
         return view('categories.show', [
             'category' => $category,
             'items' => $category->items,
-            'quotes' => $category->quotes,
-            'priceApprovals' => $category->priceApprovals,
+            'quotes' => $visibleQuotes,
+            'priceApprovals' => $visibleApprovals,
             'columns' => $columns,
             'priceMap' => $priceMap,
             'approvalPriceMap' => $approvalPriceMap,
             'colorThemes' => Category::COLOR_THEMES,
             'permissions' => [
+                'view_quotes' => $canViewQuotes,
+                'view_approvals' => $canViewApprovals,
                 'manage_items' => $user->canInCategory($category, 'manage_items'),
                 'create_quotes' => $user->canInCategory($category, 'create_quotes'),
                 'lock_quotes' => $user->canInCategory($category, 'lock_quotes'),

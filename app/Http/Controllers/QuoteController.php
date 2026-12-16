@@ -190,7 +190,7 @@ class QuoteController extends Controller
     public function downloadAttachment(Category $category, Quote $quote, QuoteAttachment $attachment): StreamedResponse
     {
         abort_unless($quote->category_id === $category->id && $attachment->quote_id === $quote->id, 404);
-        $this->authorize('view', $category);
+        abort_unless(auth()->user()->canInCategory($category, 'view_quotes'), 403);
 
         abort_unless(Storage::disk('local')->exists($attachment->file_path), 404);
 

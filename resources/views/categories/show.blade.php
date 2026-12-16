@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $category->name . ' - ميزان العروض')
+@section('title', $category->name . ' - نظام مقارنة العروض')
 @section('page_title', 'جدول التصنيف: ' . $category->name)
 
 @section('header_actions')
@@ -67,18 +67,22 @@
                         <div class="text-[11px] text-stone-400">عدد البنود</div>
                         <div class="text-lg font-extrabold text-white tabular-nums">{{ $items->count() }}</div>
                     </div>
-                    <div class="rounded-2xl border border-white/10 bg-[#1a1814] px-4 py-2 text-center">
-                        <div class="text-[11px] text-stone-400">عروض الأسعار</div>
-                        <div class="text-lg font-extrabold text-[#c9a76e] tabular-nums">{{ $quotes->count() }}</div>
-                    </div>
-                    <div class="rounded-2xl border border-white/10 bg-[#1a1814] px-4 py-2 text-center">
-                        <div class="text-[11px] text-stone-400">العروض المقفلة</div>
-                        <div class="text-lg font-extrabold text-emerald-400 tabular-nums">{{ $quotes->where('status', \App\Enums\QuoteStatus::Locked)->count() }}</div>
-                    </div>
-                    <div class="rounded-2xl border border-[#c9a76e]/30 bg-[#1a1814] px-4 py-2 text-center">
-                        <div class="text-[11px] text-[#c9a76e]">اعتمادات الأسعار</div>
-                        <div class="text-lg font-extrabold text-[#c9a76e] tabular-nums">{{ $priceApprovals->count() }}</div>
-                    </div>
+                    @if ($permissions['view_quotes'])
+                        <div class="rounded-2xl border border-white/10 bg-[#1a1814] px-4 py-2 text-center">
+                            <div class="text-[11px] text-stone-400">عروض الأسعار</div>
+                            <div class="text-lg font-extrabold text-[#c9a76e] tabular-nums">{{ $quotes->count() }}</div>
+                        </div>
+                        <div class="rounded-2xl border border-white/10 bg-[#1a1814] px-4 py-2 text-center">
+                            <div class="text-[11px] text-stone-400">العروض المقفلة</div>
+                            <div class="text-lg font-extrabold text-emerald-400 tabular-nums">{{ $quotes->where('status', \App\Enums\QuoteStatus::Locked)->count() }}</div>
+                        </div>
+                    @endif
+                    @if ($permissions['view_approvals'])
+                        <div class="rounded-2xl border border-[#c9a76e]/30 bg-[#1a1814] px-4 py-2 text-center">
+                            <div class="text-[11px] text-[#c9a76e]">اعتمادات الأسعار</div>
+                            <div class="text-lg font-extrabold text-[#c9a76e] tabular-nums">{{ $priceApprovals->count() }}</div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -172,20 +176,20 @@
         <!-- Matrix Table Card -->
         <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-xs">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[680px] border-collapse text-right text-sm">
+                <table class="w-max min-w-full border-collapse text-right text-sm">
                     <thead>
                         <tr class="border-b border-stone-200 bg-[#f3efe7] text-[#0f0e0c]">
-                            <th class="compare-col hidden w-12 px-3 py-4 text-center">
+                            <th class="compare-col hidden w-12 min-w-[48px] px-3 py-4 text-center">
                                 <input type="checkbox" onclick="toggleCheckboxGroup('.compare-item-cb', this.checked)"
                                        title="تحديد كل البنود"
                                        class="h-4 w-4 rounded border-stone-300 text-[#0f0e0c] focus:ring-[#c9a76e]">
                             </th>
 
-                            <th class="sticky right-0 z-10 w-16 border-l border-stone-200 bg-[#f3efe7] px-3 py-4 text-center text-xs font-extrabold text-[#0f0e0c]">
+                            <th class="sticky right-0 z-20 w-[56px] min-w-[56px] max-w-[56px] border-l border-stone-200 bg-[#f3efe7] px-3 py-4 text-center text-xs font-extrabold text-[#0f0e0c]">
                                 م
                             </th>
 
-                            <th class="sticky right-16 z-10 min-w-[230px] border-l border-stone-200 bg-[#f3efe7] px-4 py-4 text-xs font-extrabold text-[#0f0e0c]">
+                            <th class="sticky right-[56px] z-20 w-[230px] min-w-[230px] max-w-[230px] border-l border-stone-200 bg-[#f3efe7] px-4 py-4 text-xs font-extrabold text-[#0f0e0c] shadow-[-4px_0_10px_-4px_rgba(15,14,12,0.12)]">
                                 البند
                             </th>
 
@@ -196,7 +200,7 @@
                                         $quote = $column['model'];
                                         $isLocked = $quote->isLocked();
                                     @endphp
-                                    <th class="min-w-[215px] border-l border-stone-200 px-4 py-3 align-top {{ $isLocked ? 'bg-emerald-50' : 'bg-white' }}">
+                                    <th class="w-[225px] min-w-[225px] border-l border-stone-200 px-4 py-3 align-top {{ $isLocked ? 'bg-emerald-50' : 'bg-white' }}">
                                         <div class="space-y-2">
                                             <div class="flex items-start justify-between gap-2">
                                                 <div class="flex min-w-0 items-start gap-2">
@@ -304,7 +308,7 @@
                                         $approval = $column['model'];
                                     @endphp
                                     <th id="approval-col-{{ $approval->id }}"
-                                        class="min-w-[235px] border-l-2 border-[#c9a76e] bg-[#f7f2e8] px-4 py-3 align-top">
+                                        class="w-[240px] min-w-[240px] border-l-2 border-[#c9a76e] bg-[#f7f2e8] px-4 py-3 align-top">
                                         <div class="space-y-2">
                                             <div class="flex items-start justify-between gap-2">
                                                 <div class="min-w-0">
@@ -382,11 +386,11 @@
                                            class="compare-item-cb h-4 w-4 rounded border-stone-300 text-[#0f0e0c] focus:ring-[#c9a76e]">
                                 </td>
 
-                                <td class="sticky right-0 z-10 border-l border-stone-200 bg-white px-3 py-3 text-center text-xs font-extrabold text-stone-500 tabular-nums group-hover:bg-[#f7f2e8]">
+                                <td class="sticky right-0 z-20 w-[56px] min-w-[56px] max-w-[56px] border-l border-stone-200 bg-white px-3 py-3 text-center text-xs font-extrabold text-stone-500 tabular-nums group-hover:bg-[#f7f2e8]">
                                     {{ $index + 1 }}
                                 </td>
 
-                                <td class="sticky right-16 z-10 border-l border-stone-200 bg-white px-4 py-3 group-hover:bg-[#f7f2e8]">
+                                <td class="sticky right-[56px] z-20 w-[230px] min-w-[230px] max-w-[230px] border-l border-stone-200 bg-white px-4 py-3 shadow-[-4px_0_10px_-4px_rgba(15,14,12,0.12)] group-hover:bg-[#f7f2e8]">
                                     <div class="flex items-center justify-between gap-2">
                                         <div class="min-w-0">
                                             <div class="font-bold text-[#0f0e0c]">{{ $item->name }}</div>
@@ -436,30 +440,23 @@
                                             @endphp
                                             <td class="border-l border-stone-100 px-3 py-2.5 {{ $quote->isLocked() ? 'bg-emerald-50/40' : '' }}">
                                                 @if ($canEditCell)
-                                                    <input type="number"
-                                                           step="0.01"
-                                                           min="0"
+                                                    <input type="text"
                                                            value="{{ $price !== null ? number_format($price, 2, '.', '') : '' }}"
                                                            placeholder="أدخل السعر..."
                                                            data-quote-id="{{ $quote->id }}"
                                                            data-item-id="{{ $item->id }}"
                                                            data-row-index="{{ $index }}"
                                                            data-save-url="{{ route('categories.quotes.prices', [$category, $quote]) }}"
+                                                           oninput="window.sanitizeEnglishDigits && window.sanitizeEnglishDigits(this)"
                                                            onchange="saveSingleCellPrice(this)"
                                                            onkeydown="handlePriceCellKeydown(event, this)"
                                                            lang="en"
                                                            inputmode="decimal"
                                                            dir="rtl"
-                                                           style="font-family: ui-sans-serif, system-ui, 'Cairo', sans-serif;"
-                                                           class="price-input w-full rounded-xl border border-stone-200 bg-[#faf8f4] px-3 py-2 text-right text-sm font-bold text-[#0f0e0c] tabular-nums outline-none transition placeholder:text-right focus:border-[#c9a76e] focus:bg-white focus:ring-4 focus:ring-[#c9a76e]/20">
+                                                           class="price-input num-en w-full rounded-xl border border-stone-200 bg-[#faf8f4] px-3 py-2 text-center text-sm font-bold text-[#0f0e0c] tabular-nums outline-none transition placeholder:text-right focus:border-[#c9a76e] focus:bg-white focus:ring-4 focus:ring-[#c9a76e]/20">
                                                 @else
-                                                    <div class="flex items-center justify-between rounded-xl px-3 py-2 text-sm font-bold tabular-nums {{ $quote->isLocked() ? 'bg-emerald-100/50 text-emerald-900' : 'bg-stone-50 text-stone-700' }}">
-                                                        @if ($quote->isLocked())
-                                                            <span class="text-xs text-emerald-600" title="سعر مقفل">🔒</span>
-                                                        @else
-                                                            <span></span>
-                                                        @endif
-                                                        <span>{{ $price !== null ? number_format($price, 2) : '—' }}</span>
+                                                    <div class="rounded-xl px-3 py-2 text-center text-sm font-bold tabular-nums {{ $quote->isLocked() ? 'bg-emerald-100/50 text-emerald-900' : 'bg-stone-50 text-stone-700' }}">
+                                                        {{ $price !== null ? number_format($price, 2) : '—' }}
                                                     </div>
                                                 @endif
                                             </td>
@@ -470,14 +467,8 @@
                                                 $approvedPrice = $approvalPriceMap[$approval->id][$item->id] ?? null;
                                             @endphp
                                             <td class="border-l-2 border-[#c9a76e]/60 bg-[#fcfaf5] px-3 py-2.5">
-                                                <div class="flex items-center justify-between rounded-xl border border-[#c9a76e]/35 bg-white px-3 py-2 text-sm font-extrabold tabular-nums {{ $approvedPrice !== null ? 'text-[#0f0e0c]' : 'text-stone-400' }}">
-                                                    @if ($approvedPrice !== null)
-                                                        <span class="text-xs text-[#9a7840]" title="أقل سعر معتمد">✓</span>
-                                                        <span>{{ number_format($approvedPrice, 2) }}</span>
-                                                    @else
-                                                        <span></span>
-                                                        <span>—</span>
-                                                    @endif
+                                                <div class="rounded-xl border border-[#c9a76e]/35 bg-white px-3 py-2 text-center text-sm font-extrabold tabular-nums {{ $approvedPrice !== null ? 'text-[#0f0e0c]' : 'text-stone-400' }}">
+                                                    {{ $approvedPrice !== null ? number_format($approvedPrice, 2) : '—' }}
                                                 </div>
                                             </td>
                                         @endif
@@ -497,10 +488,10 @@
                         @if ($permissions['manage_items'])
                             <tr class="border-t border-stone-200 bg-[#f7f2e8]">
                                 <td class="compare-col hidden"></td>
-                                <td class="sticky right-0 z-10 border-l border-stone-200 bg-[#f7f2e8] px-3 py-3 text-center text-xs font-extrabold text-[#0f0e0c]">
+                                <td class="sticky right-0 z-20 w-[56px] min-w-[56px] max-w-[56px] border-l border-stone-200 bg-[#f7f2e8] px-3 py-3 text-center text-xs font-extrabold text-[#0f0e0c]">
                                     +
                                 </td>
-                                <td class="sticky right-16 z-10 border-l border-stone-200 bg-[#f7f2e8] px-3 py-2.5">
+                                <td class="sticky right-[56px] z-20 w-[230px] min-w-[230px] max-w-[230px] border-l border-stone-200 bg-[#f7f2e8] px-3 py-2.5 shadow-[-4px_0_10px_-4px_rgba(15,14,12,0.12)]">
                                     <form method="POST" action="{{ route('categories.items.store', $category) }}" class="flex items-center gap-2">
                                         @csrf
                                         <input type="text" name="name" required placeholder="أضف بنداً جديداً واضغط Enter..."

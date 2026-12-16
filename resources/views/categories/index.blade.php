@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'التصنيفات - ميزان العروض')
+@section('title', 'التصنيفات - نظام مقارنة العروض')
 @section('page_title', 'التصنيفات')
 
 @section('header_actions')

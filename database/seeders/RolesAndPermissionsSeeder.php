@@ -15,6 +15,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'categories.edit' => 'تعديل التصنيفات',
         'categories.delete' => 'حذف التصنيفات',
         'items.manage' => 'إضافة وتعديل وحذف البنود',
+        'quotes.view' => 'عرض أعمدة عروض الأسعار',
+        'approvals.view' => 'عرض أعمدة الاعتمادات',
         'quotes.create' => 'إنشاء عروض الأسعار وإدخال الأسعار',
         'quotes.lock' => 'إقفال وفك إقفال عروض الأسعار',
         'prices.approve' => 'اعتماد الأسعار من المقارنة',
@@ -46,6 +48,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'categories.create',
             'categories.edit',
             'items.manage',
+            'quotes.view',
+            'approvals.view',
             'quotes.create',
             'quotes.lock',
             'prices.approve',
@@ -56,6 +60,8 @@ class RolesAndPermissionsSeeder extends Seeder
         $editor->syncPermissions([
             'categories.view',
             'items.manage',
+            'quotes.view',
+            'approvals.view',
             'quotes.create',
             'quotes.compare',
         ]);
@@ -63,7 +69,15 @@ class RolesAndPermissionsSeeder extends Seeder
         $viewer = Role::firstOrCreate(['name' => 'viewer', 'guard_name' => 'web']);
         $viewer->syncPermissions([
             'categories.view',
+            'quotes.view',
+            'approvals.view',
             'quotes.compare',
+        ]);
+
+        $approvalsViewer = Role::firstOrCreate(['name' => 'approvals-viewer', 'guard_name' => 'web']);
+        $approvalsViewer->syncPermissions([
+            'categories.view',
+            'approvals.view',
         ]);
     }
 }

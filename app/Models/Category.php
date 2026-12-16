@@ -104,7 +104,7 @@ class Category extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
-            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_lock_quotes', 'can_approve_prices'])
+            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_lock_quotes', 'can_approve_prices', 'can_view_approvals_only'])
             ->withTimestamps();
     }
 

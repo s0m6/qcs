@@ -36,7 +36,7 @@ class User extends Authenticatable
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class)
-            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_lock_quotes', 'can_approve_prices'])
+            ->withPivot(['can_view', 'can_manage_items', 'can_create_quotes', 'can_lock_quotes', 'can_approve_prices', 'can_view_approvals_only'])
             ->withTimestamps();
     }
 
@@ -51,6 +51,8 @@ class User extends Authenticatable
 
         $map = [
             'view' => ['permission' => 'categories.view', 'pivot' => 'can_view'],
+            'view_quotes' => ['permission' => 'quotes.view', 'pivot' => 'can_view'],
+            'view_approvals' => ['permission' => 'approvals.view', 'pivot' => 'can_view_approvals_only'],
             'manage_items' => ['permission' => 'items.manage', 'pivot' => 'can_manage_items'],
             'create_quotes' => ['permission' => 'quotes.create', 'pivot' => 'can_create_quotes'],
             'lock_quotes' => ['permission' => 'quotes.lock', 'pivot' => 'can_lock_quotes'],
@@ -74,7 +76,23 @@ class User extends Authenticatable
         }
 
         if ($ability === 'view') {
+            return (bool) ($pivot->can_view || $pivot->can_manage_items || $pivot->can_create_quotes || $pivot->can_lock_quotes || $pivot->can_approve_prices || $pivot->can_view_approvals_only);
+        }
+
+        if ($ability === 'view_quotes') {
+            if ($pivot->can_view_approvals_only) {
+                return false;
+            }
+
             return (bool) ($pivot->can_view || $pivot->can_manage_items || $pivot->can_create_quotes || $pivot->can_lock_quotes || $pivot->can_approve_prices);
+        }
+
+        if ($ability === 'view_approvals') {
+            return (bool) ($pivot->can_view_approvals_only || $pivot->can_view || $pivot->can_manage_items || $pivot->can_create_quotes || $pivot->can_lock_quotes || $pivot->can_approve_prices);
+        }
+
+        if ($pivot->can_view_approvals_only) {
+            return false;
         }
 
         return (bool) $pivot->{$map[$ability]['pivot']};
@@ -97,7 +115,8 @@ class User extends Authenticatable
                         ->orWhere('category_user.can_manage_items', true)
                         ->orWhere('category_user.can_create_quotes', true)
                         ->orWhere('category_user.can_lock_quotes', true)
-                        ->orWhere('category_user.can_approve_prices', true);
+                        ->orWhere('category_user.can_approve_prices', true)
+                        ->orWhere('category_user.can_view_approvals_only', true);
                 });
         });
     }

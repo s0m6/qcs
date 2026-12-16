@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'الأدوار والصلاحيات - ميزان العروض')
+@section('title', 'الأدوار والصلاحيات - نظام مقارنة العروض')
 @section('page_title', 'قسم الصلاحيات والأدوار')
 
 @section('header_actions')

@@ -136,14 +136,25 @@ class UserController extends Controller
             $canCreateQuotes = ! empty($perms['can_create_quotes']);
             $canLockQuotes = ! empty($perms['can_lock_quotes']);
             $canApprovePrices = ! empty($perms['can_approve_prices']);
+            $canViewApprovalsOnly = ! empty($perms['can_view_approvals_only']);
 
-            if ($canView || $canManageItems || $canCreateQuotes || $canLockQuotes || $canApprovePrices) {
+            if ($canViewApprovalsOnly) {
+                $syncData[$catId] = [
+                    'can_view' => true,
+                    'can_manage_items' => false,
+                    'can_create_quotes' => false,
+                    'can_lock_quotes' => false,
+                    'can_approve_prices' => false,
+                    'can_view_approvals_only' => true,
+                ];
+            } elseif ($canView || $canManageItems || $canCreateQuotes || $canLockQuotes || $canApprovePrices) {
                 $syncData[$catId] = [
                     'can_view' => $canView || $canManageItems || $canCreateQuotes || $canLockQuotes || $canApprovePrices,
                     'can_manage_items' => $canManageItems,
                     'can_create_quotes' => $canCreateQuotes,
                     'can_lock_quotes' => $canLockQuotes,
                     'can_approve_prices' => $canApprovePrices,
+                    'can_view_approvals_only' => false,
                 ];
             }
         }

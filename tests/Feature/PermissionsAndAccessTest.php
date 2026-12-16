@@ -169,4 +169,74 @@ class PermissionsAndAccessTest extends TestCase
         $this->actingAs($editor)->get(route('users.index'))->assertForbidden();
         $this->actingAs($editor)->get(route('roles.index'))->assertForbidden();
     }
+
+    public function test_approvals_only_user_sees_approval_columns_and_cannot_see_quote_columns(): void
+    {
+        $category = Category::factory()->create(['name' => 'ألمنيوم']);
+        $item = CategoryItem::factory()->create(['category_id' => $category->id, 'name' => 'شباك دبل جلاس']);
+
+        $quote = Quote::factory()->create([
+            'category_id' => $category->id,
+            'title' => 'عرض سري للمورد',
+            'sort_order' => 1,
+        ]);
+        $quote->prices()->create(['category_item_id' => $item->id, 'price' => 300]);
+
+        $approval = PriceApproval::factory()->create([
+            'category_id' => $category->id,
+            'title' => 'اعتماد سعر #1',
+            'total_amount' => 300,
+            'sort_order' => 2,
+            'snapshot' => [
+                'quotes' => [],
+                'items' => [
+                    [
+                        'category_item_id' => $item->id,
+                        'name' => $item->name,
+                        'min_price' => 300,
+                    ],
+                ],
+                'total_approved' => 300,
+            ],
+        ]);
+
+        // Role-based approvals-viewer
+        $roleUser = User::factory()->create(['has_all_categories' => true]);
+        $roleUser->assignRole('approvals-viewer');
+
+        $this->actingAs($roleUser)
+            ->get(route('categories.show', $category))
+            ->assertOk()
+            ->assertSee('اعتماد سعر #1')
+            ->assertDontSee('عرض سري للمورد');
+
+        // Category-scoped can_view_approvals_only
+        $scopedUser = User::factory()->create(['has_all_categories' => false]);
+        $scopedUser->assignRole('viewer');
+        $category->users()->attach($scopedUser->id, [
+            'can_view' => true,
+            'can_view_approvals_only' => true,
+        ]);
+
+        $this->actingAs($scopedUser)
+            ->get(route('categories.show', $category))
+            ->assertOk()
+            ->assertSee('اعتماد سعر #1')
+            ->assertDontSee('عرض سري للمورد');
+
+        $this->actingAs($scopedUser)
+            ->get(route('categories.price-approvals.show', [$category, $approval]))
+            ->assertOk()
+            ->assertSee('اعتماد سعر #1');
+
+        $this->actingAs($scopedUser)
+            ->get(route('categories.compare', [
+                'category' => $category,
+                'item_ids' => [$item->id],
+                'quote_ids' => [$quote->id, $quote->id],
+            ]))
+            ->assertForbidden();
+
+        $this->assertEquals('Asia/Riyadh', config('app.timezone'));
+    }
 }

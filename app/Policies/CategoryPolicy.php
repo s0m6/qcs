@@ -62,6 +62,6 @@ class CategoryPolicy
 
     public function compare(User $user, Category $category): bool
     {
-        return $user->canInCategory($category, 'view') && ($user->hasRole('super-admin') || $user->can('quotes.compare'));
+        return $user->canInCategory($category, 'view_quotes') && ($user->hasRole('super-admin') || $user->can('quotes.compare'));
     }
 }

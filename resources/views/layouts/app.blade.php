@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'نظام مقارنة عروض الأسعار')</title>
+    <title>@yield('title', 'نظام مقارنة العروض')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
                         </svg>
                     </div>
                     <div>
-                        <div class="text-base font-extrabold tracking-tight text-white">ميزان العروض</div>
+                        <div class="text-base font-extrabold tracking-tight text-white">نظام مقارنة العروض</div>
                         <div class="text-xs text-[#c9a76e]">مقارنة واعتماد الأسعار</div>
                     </div>
                 </a>
@@ -188,6 +188,33 @@
     </div>
 
     <script>
+        window.sanitizeEnglishDigits = function (input) {
+            const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '٫', '،'];
+            const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '.'];
+            let val = input.value;
+            arabic.forEach((ch, idx) => {
+                val = val.split(ch).join(english[idx]);
+            });
+            val = val.replace(/[^0-9.]/g, '');
+            const firstDot = val.indexOf('.');
+            if (firstDot !== -1) {
+                val = val.slice(0, firstDot + 1) + val.slice(firstDot + 1).replace(/\./g, '');
+            }
+            if (input.value !== val) {
+                input.value = val;
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('input[type="number"]').forEach((el) => {
+                el.setAttribute('type', 'text');
+                el.setAttribute('lang', 'en');
+                el.setAttribute('inputmode', 'decimal');
+                el.classList.add('num-en');
+                el.addEventListener('input', () => window.sanitizeEnglishDigits(el));
+            });
+        });
+
         function toggleSidebar(open) {
             const sidebar = document.getElementById('app-sidebar');
             const backdrop = document.getElementById('sidebar-backdrop');

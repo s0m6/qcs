@@ -255,8 +255,19 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $detailsResponse->assertOk();
         $detailsResponse->assertSee('اعتماد سعر #1');
         $detailsResponse->assertSee('155.00');
-        $detailsResponse->assertSee('شركة نخبة المباني للمقاولات');
+        $detailsResponse->assertSee('تصدير PDF');
         $detailsResponse->assertDontSee('العروض المرتبطة بهذا الاعتماد');
+
+        // Verify PDF export endpoint generates a downloadable PDF without modifying DB snapshot
+        $pdfResponse = $this->actingAs($manager)->post(route('categories.price-approvals.pdf', [$category, $approval]), [
+            'prices' => [
+                0 => '35.00',
+                1 => '115.00',
+            ],
+        ]);
+        $pdfResponse->assertOk();
+        $pdfResponse->assertHeader('Content-Type', 'application/pdf');
+        $this->assertEquals(155.00, (float) $approval->fresh()->total_amount);
         $detailsResponse->assertSee('أحمد المشتريات');
         $detailsResponse->assertSee('عرض 3');
         $detailsResponse->assertSee('40.00');
