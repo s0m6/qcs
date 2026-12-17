@@ -35,6 +35,10 @@ class UserController extends Controller
     {
         abort_unless($request->user()->hasRole('super-admin') || $request->user()->can('users.manage'), 403);
 
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email', ''))),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
@@ -51,7 +55,7 @@ class UserController extends Controller
         ]);
 
         $user = User::create([
-            'name' => $validated['name'],
+            'name' => trim($validated['name']),
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'has_all_categories' => (bool) ($validated['has_all_categories'] ?? false),
@@ -67,6 +71,10 @@ class UserController extends Controller
     {
         abort_unless($request->user()->hasRole('super-admin') || $request->user()->can('users.manage'), 403);
 
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email', ''))),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
@@ -74,10 +82,15 @@ class UserController extends Controller
             'role' => ['required', 'exists:roles,name'],
             'has_all_categories' => ['nullable', 'boolean'],
             'category_permissions' => ['nullable', 'array'],
+        ], [
+            'name.required' => 'يرجى إدخال اسم المستخدم.',
+            'email.required' => 'يرجى إدخال البريد الإلكتروني.',
+            'email.unique' => 'البريد الإلكتروني مستخدم مسبقاً.',
+            'password.min' => 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.',
         ]);
 
         $data = [
-            'name' => $validated['name'],
+            'name' => trim($validated['name']),
             'email' => $validated['email'],
             'has_all_categories' => (bool) ($validated['has_all_categories'] ?? false),
         ];

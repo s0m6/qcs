@@ -239,4 +239,70 @@ class PermissionsAndAccessTest extends TestCase
 
         $this->assertEquals('Asia/Riyadh', config('app.timezone'));
     }
+
+    public function test_created_and_updated_user_can_login_with_password_and_case_insensitive_email(): void
+    {
+        $admin = User::factory()->create(['has_all_categories' => true]);
+        $admin->assignRole('super-admin');
+
+        // 1. Create user with mixed-case email
+        $this->actingAs($admin)
+            ->post(route('users.store'), [
+                'name' => 'مستخدم تجريبي',
+                'email' => 'TestUser@Example.COM',
+                'password' => 'Pass1234',
+                'role' => 'viewer',
+                'has_all_categories' => 1,
+            ])
+            ->assertRedirect();
+
+        $createdUser = User::where('email', 'testuser@example.com')->firstOrFail();
+
+        // Logout admin and login as created user
+        $this->post(route('logout'));
+        $this->assertGuest();
+
+        $this->post(route('login.submit'), [
+            'email' => 'testuser@example.com',
+            'password' => 'Pass1234',
+        ])->assertRedirect(route('categories.index'));
+
+        $this->assertAuthenticatedAs($createdUser);
+
+        // 2. Update user without changing password -> old password still works
+        $this->actingAs($admin)
+            ->put(route('users.update', $createdUser), [
+                'name' => 'مستخدم محدث',
+                'email' => 'TestUser@Example.COM',
+                'password' => '',
+                'role' => 'quote-editor',
+                'has_all_categories' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->post(route('logout'));
+        $this->post(route('login.submit'), [
+            'email' => 'TESTUSER@EXAMPLE.COM',
+            'password' => 'Pass1234',
+        ])->assertRedirect(route('categories.index'));
+        $this->assertAuthenticatedAs($createdUser);
+
+        // 3. Update user with a new password -> new password works
+        $this->actingAs($admin)
+            ->put(route('users.update', $createdUser), [
+                'name' => 'مستخدم محدث',
+                'email' => 'testuser@example.com',
+                'password' => 'NewPass999',
+                'role' => 'quote-editor',
+                'has_all_categories' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->post(route('logout'));
+        $this->post(route('login.submit'), [
+            'email' => 'testuser@example.com',
+            'password' => 'NewPass999',
+        ])->assertRedirect(route('categories.index'));
+        $this->assertAuthenticatedAs($createdUser);
+    }
 }

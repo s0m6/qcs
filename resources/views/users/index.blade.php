@@ -148,7 +148,7 @@
 
                     <div>
                         <label class="mb-1.5 block text-xs font-bold text-[#0f0e0c]">البريد الإلكتروني <span class="text-rose-500">*</span></label>
-                        <input id="u-email" type="email" name="email" required
+                        <input id="u-email" type="email" name="email" required autocomplete="off"
                                class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
                     </div>
 
@@ -156,7 +156,7 @@
                         <label class="mb-1.5 block text-xs font-bold text-[#0f0e0c]">
                             كلمة المرور <span id="u-pass-hint" class="font-normal text-stone-400"></span>
                         </label>
-                        <input id="u-password" type="password" name="password"
+                        <input id="u-password" type="password" name="password" autocomplete="new-password"
                                class="w-full rounded-xl border border-stone-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
                     </div>
 
@@ -294,7 +294,11 @@
         document.getElementById('u-password').value = '';
         document.getElementById('u-password').required = false;
         document.getElementById('u-pass-hint').textContent = '(اتركها فارغة للإبقاء على الحالية)';
-        document.getElementById('u-role').value = u.role;
+        if (u.role) {
+            document.getElementById('u-role').value = u.role;
+        } else {
+            document.getElementById('u-role').selectedIndex = 0;
+        }
 
         if (u.has_all_categories) {
             document.getElementById('scope-all').checked = true;

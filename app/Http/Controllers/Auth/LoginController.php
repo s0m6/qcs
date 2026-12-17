@@ -30,6 +30,8 @@ class LoginController extends Controller
             'password.required' => 'يرجى إدخال كلمة المرور.',
         ]);
 
+        $credentials['email'] = mb_strtolower(trim($credentials['email']));
+
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
