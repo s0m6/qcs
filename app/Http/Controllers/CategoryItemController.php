@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\CategoryItem;
+use App\Services\SpreadsheetItemReader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class CategoryItemController extends Controller
 {
@@ -107,5 +110,78 @@ class CategoryItemController extends Controller
         }
 
         return back()->with('success', 'تم حذف البند بنجاح.');
+    }
+
+    public function importPreview(Request $request, Category $category, SpreadsheetItemReader $reader): JsonResponse
+    {
+        $this->authorize('manageItems', $category);
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'max:10240', 'extensions:xlsx,csv,txt'],
+        ], [
+            'file.required' => 'يرجى اختيار ملف الإكسل.',
+            'file.extensions' => 'يرجى رفع ملف بصيغة Excel (.xlsx) أو CSV.',
+            'file.max' => 'حجم الملف يجب ألا يتجاوز 10 ميجابايت.',
+        ]);
+
+        try {
+            $file = $validated['file'];
+            $result = $reader->parse(
+                $file->getRealPath(),
+                $file->getClientOriginalExtension()
+            );
+
+            return response()->json($result);
+        } catch (Throwable $e) {
+            return response()->json([
+                'message' => $e->getMessage() ?: 'تعذر قراءة ملف الإكسل المرفق.',
+            ], 422);
+        }
+    }
+
+    public function importConfirm(Request $request, Category $category): RedirectResponse
+    {
+        $this->authorize('manageItems', $category);
+
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.name' => ['required', 'string', 'max:255'],
+            'items.*.unit' => ['nullable', 'string', 'max:50'],
+        ], [
+            'items.required' => 'لا توجد بنود صالحة للإضافة.',
+            'items.min' => 'لا توجد بنود صالحة للإضافة.',
+        ]);
+
+        $userId = $request->user()->id;
+        $inserted = 0;
+
+        DB::transaction(function () use ($category, $validated, $userId, &$inserted): void {
+            $nextOrder = ((int) $category->items()->max('sort_order')) + 1;
+
+            foreach ($validated['items'] as $entry) {
+                $name = trim((string) $entry['name']);
+                if ($name === '') {
+                    continue;
+                }
+
+                $unit = isset($entry['unit']) ? trim((string) $entry['unit']) : '';
+
+                CategoryItem::create([
+                    'category_id' => $category->id,
+                    'name' => mb_substr($name, 0, 255),
+                    'unit' => $unit !== '' ? mb_substr($unit, 0, 50) : null,
+                    'sort_order' => $nextOrder++,
+                    'created_by' => $userId,
+                ]);
+
+                $inserted++;
+            }
+        });
+
+        if ($inserted === 0) {
+            return back()->withErrors(['items' => 'لم يتم العثور على بنود صالحة للإضافة.']);
+        }
+
+        return back()->with('success', "تم استيراد وإضافة {$inserted} بند بنجاح.");
     }
 }

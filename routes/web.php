@@ -25,6 +25,8 @@ Route::middleware('auth')->group(function (): void {
 
     // Category Items
     Route::post('/categories/{category}/items', [CategoryItemController::class, 'store'])->name('categories.items.store');
+    Route::post('/categories/{category}/items/import-preview', [CategoryItemController::class, 'importPreview'])->name('categories.items.import-preview');
+    Route::post('/categories/{category}/items/import-confirm', [CategoryItemController::class, 'importConfirm'])->name('categories.items.import-confirm');
     Route::put('/categories/{category}/items/{item}', [CategoryItemController::class, 'update'])->name('categories.items.update');
     Route::delete('/categories/{category}/items/{item}', [CategoryItemController::class, 'destroy'])->name('categories.items.destroy');
 

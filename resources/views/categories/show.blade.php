@@ -107,6 +107,15 @@
                         </svg>
                         <span>إضافة بنود</span>
                     </button>
+
+                    <input id="import-items-file-input" type="file" accept=".xlsx,.csv" class="hidden" onchange="handleImportItemsFile(this)">
+                    <button id="import-items-btn" type="button" onclick="triggerImportItemsFile()"
+                            class="inline-flex items-center gap-2 rounded-xl border border-[#c9a76e] bg-[#f7f2e8] px-4 py-2.5 text-xs font-extrabold text-[#0f0e0c] transition hover:bg-[#efe6d5] sm:text-sm">
+                        <svg class="h-4 w-4 text-[#9a7840]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        <span id="import-items-btn-label">استيراد بنود</span>
+                    </button>
                 @endif
 
                 @if ($permissions['create_quotes'])
@@ -557,6 +566,68 @@
                 </form>
             </div>
         </div>
+
+        <!-- Modal: Import Items Preview -->
+        <div id="import-items-modal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
+            <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+                <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
+                    <div>
+                        <h3 class="text-base font-bold text-[#c9a76e]">معاينة استيراد البنود من الإكسل</h3>
+                        <p id="import-file-name" class="mt-0.5 text-xs text-stone-300"></p>
+                    </div>
+                    <button type="button" onclick="closeModal('import-items-modal')" class="rounded-lg p-1 text-stone-300 hover:bg-white/10">✕</button>
+                </div>
+
+                <form id="import-confirm-form" method="POST" action="{{ route('categories.items.import-confirm', $category) }}" class="flex min-h-0 flex-1 flex-col">
+                    @csrf
+                    <div id="import-hidden-inputs"></div>
+
+                    <div class="space-y-4 p-6">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                                <div class="text-xs font-semibold text-emerald-700">البنود الناجحة الجاهزة للإضافة</div>
+                                <div id="import-valid-count" class="mt-1 text-2xl font-black text-emerald-900 tabular-nums">0</div>
+                            </div>
+                            <div class="rounded-2xl border border-stone-200 bg-[#faf8f4] px-4 py-3">
+                                <div class="text-xs font-semibold text-stone-500">صفوف فارغة تم تجاهلها</div>
+                                <div id="import-skipped-count" class="mt-1 text-2xl font-black text-stone-700 tabular-nums">0</div>
+                            </div>
+                        </div>
+
+                        <div id="import-empty-warning" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+                            لم يتم العثور على بنود صالحة في العمود الأول من الملف. تأكد من وضع اسم البند في العمود A بدءاً من أول خلية.
+                        </div>
+
+                        <div class="max-h-80 overflow-y-auto rounded-2xl border border-stone-200">
+                            <table class="w-full border-collapse text-right text-sm">
+                                <thead class="sticky top-0 z-10 bg-[#f3efe7]">
+                                    <tr class="border-b border-stone-200 text-xs font-extrabold text-[#0f0e0c]">
+                                        <th class="w-14 border-l border-stone-200 px-3 py-2.5 text-center">م</th>
+                                        <th class="border-l border-stone-200 px-4 py-2.5">اسم البند</th>
+                                        <th class="w-36 px-4 py-2.5 text-center">الوحدة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="import-preview-tbody" class="divide-y divide-stone-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-6 py-4">
+                        <button type="button" onclick="closeModal('import-items-modal'); triggerImportItemsFile();"
+                                class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-[#0f0e0c] hover:bg-stone-100">
+                            اختيار ملف آخر
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="closeModal('import-items-modal')" class="rounded-xl px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-200/70">إلغاء</button>
+                            <button id="import-confirm-submit-btn" type="submit"
+                                    class="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                تأكيد الإضافة
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
     @endif
 
     <!-- Modal: Bulk Add Items -->
@@ -619,6 +690,68 @@
                 </form>
             </div>
         </div>
+
+        <!-- Modal: Import Items Preview -->
+        <div id="import-items-modal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
+            <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+                <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
+                    <div>
+                        <h3 class="text-base font-bold text-[#c9a76e]">معاينة استيراد البنود من الإكسل</h3>
+                        <p id="import-file-name" class="mt-0.5 text-xs text-stone-300"></p>
+                    </div>
+                    <button type="button" onclick="closeModal('import-items-modal')" class="rounded-lg p-1 text-stone-300 hover:bg-white/10">✕</button>
+                </div>
+
+                <form id="import-confirm-form" method="POST" action="{{ route('categories.items.import-confirm', $category) }}" class="flex min-h-0 flex-1 flex-col">
+                    @csrf
+                    <div id="import-hidden-inputs"></div>
+
+                    <div class="space-y-4 p-6">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                                <div class="text-xs font-semibold text-emerald-700">البنود الناجحة الجاهزة للإضافة</div>
+                                <div id="import-valid-count" class="mt-1 text-2xl font-black text-emerald-900 tabular-nums">0</div>
+                            </div>
+                            <div class="rounded-2xl border border-stone-200 bg-[#faf8f4] px-4 py-3">
+                                <div class="text-xs font-semibold text-stone-500">صفوف فارغة تم تجاهلها</div>
+                                <div id="import-skipped-count" class="mt-1 text-2xl font-black text-stone-700 tabular-nums">0</div>
+                            </div>
+                        </div>
+
+                        <div id="import-empty-warning" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+                            لم يتم العثور على بنود صالحة في العمود الأول من الملف. تأكد من وضع اسم البند في العمود A بدءاً من أول خلية.
+                        </div>
+
+                        <div class="max-h-80 overflow-y-auto rounded-2xl border border-stone-200">
+                            <table class="w-full border-collapse text-right text-sm">
+                                <thead class="sticky top-0 z-10 bg-[#f3efe7]">
+                                    <tr class="border-b border-stone-200 text-xs font-extrabold text-[#0f0e0c]">
+                                        <th class="w-14 border-l border-stone-200 px-3 py-2.5 text-center">م</th>
+                                        <th class="border-l border-stone-200 px-4 py-2.5">اسم البند</th>
+                                        <th class="w-36 px-4 py-2.5 text-center">الوحدة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="import-preview-tbody" class="divide-y divide-stone-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-6 py-4">
+                        <button type="button" onclick="closeModal('import-items-modal'); triggerImportItemsFile();"
+                                class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-[#0f0e0c] hover:bg-stone-100">
+                            اختيار ملف آخر
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="closeModal('import-items-modal')" class="rounded-xl px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-200/70">إلغاء</button>
+                            <button id="import-confirm-submit-btn" type="submit"
+                                    class="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                تأكيد الإضافة
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
     @endif
 
     <!-- Modal: Lock Quote -->
@@ -653,6 +786,68 @@
                         <button type="submit" class="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-emerald-700">
                             تأكيد إقفال العرض
                         </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal: Import Items Preview -->
+        <div id="import-items-modal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
+            <div class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+                <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
+                    <div>
+                        <h3 class="text-base font-bold text-[#c9a76e]">معاينة استيراد البنود من الإكسل</h3>
+                        <p id="import-file-name" class="mt-0.5 text-xs text-stone-300"></p>
+                    </div>
+                    <button type="button" onclick="closeModal('import-items-modal')" class="rounded-lg p-1 text-stone-300 hover:bg-white/10">✕</button>
+                </div>
+
+                <form id="import-confirm-form" method="POST" action="{{ route('categories.items.import-confirm', $category) }}" class="flex min-h-0 flex-1 flex-col">
+                    @csrf
+                    <div id="import-hidden-inputs"></div>
+
+                    <div class="space-y-4 p-6">
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                                <div class="text-xs font-semibold text-emerald-700">البنود الناجحة الجاهزة للإضافة</div>
+                                <div id="import-valid-count" class="mt-1 text-2xl font-black text-emerald-900 tabular-nums">0</div>
+                            </div>
+                            <div class="rounded-2xl border border-stone-200 bg-[#faf8f4] px-4 py-3">
+                                <div class="text-xs font-semibold text-stone-500">صفوف فارغة تم تجاهلها</div>
+                                <div id="import-skipped-count" class="mt-1 text-2xl font-black text-stone-700 tabular-nums">0</div>
+                            </div>
+                        </div>
+
+                        <div id="import-empty-warning" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
+                            لم يتم العثور على بنود صالحة في العمود الأول من الملف. تأكد من وضع اسم البند في العمود A بدءاً من أول خلية.
+                        </div>
+
+                        <div class="max-h-80 overflow-y-auto rounded-2xl border border-stone-200">
+                            <table class="w-full border-collapse text-right text-sm">
+                                <thead class="sticky top-0 z-10 bg-[#f3efe7]">
+                                    <tr class="border-b border-stone-200 text-xs font-extrabold text-[#0f0e0c]">
+                                        <th class="w-14 border-l border-stone-200 px-3 py-2.5 text-center">م</th>
+                                        <th class="border-l border-stone-200 px-4 py-2.5">اسم البند</th>
+                                        <th class="w-36 px-4 py-2.5 text-center">الوحدة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="import-preview-tbody" class="divide-y divide-stone-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-6 py-4">
+                        <button type="button" onclick="closeModal('import-items-modal'); triggerImportItemsFile();"
+                                class="rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-[#0f0e0c] hover:bg-stone-100">
+                            اختيار ملف آخر
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="closeModal('import-items-modal')" class="rounded-xl px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-200/70">إلغاء</button>
+                            <button id="import-confirm-submit-btn" type="submit"
+                                    class="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                تأكيد الإضافة
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -988,6 +1183,111 @@
         });
 
         return true;
+    }
+
+    function triggerImportItemsFile() {
+        const fileInput = document.getElementById('import-items-file-input');
+        if (!fileInput) return;
+        fileInput.value = '';
+        fileInput.click();
+    }
+
+    async function handleImportItemsFile(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+
+        const btn = document.getElementById('import-items-btn');
+        const label = document.getElementById('import-items-btn-label');
+        if (btn) btn.disabled = true;
+        if (label) label.textContent = 'جارٍ قراءة الملف...';
+
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const response = await fetch('{{ route('categories.items.import-preview', $category) }}', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: formData,
+            });
+
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.message || 'تعذر قراءة ملف الإكسل المرفق.');
+            }
+
+            renderImportPreviewModal(file.name, data);
+        } catch (error) {
+            alert(error.message || 'حدث خطأ أثناء قراءة الملف.');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (label) label.textContent = 'استيراد بنود';
+        }
+    }
+
+    function renderImportPreviewModal(fileName, data) {
+        const items = Array.isArray(data.valid_items) ? data.valid_items : [];
+        const validCount = data.valid_count ?? items.length;
+        const skippedCount = data.skipped_count ?? 0;
+
+        document.getElementById('import-file-name').textContent = fileName;
+        document.getElementById('import-valid-count').textContent = validCount;
+        document.getElementById('import-skipped-count').textContent = skippedCount;
+
+        const tbody = document.getElementById('import-preview-tbody');
+        const hiddenContainer = document.getElementById('import-hidden-inputs');
+        const emptyWarning = document.getElementById('import-empty-warning');
+        const submitBtn = document.getElementById('import-confirm-submit-btn');
+
+        tbody.innerHTML = '';
+        hiddenContainer.innerHTML = '';
+
+        if (items.length === 0) {
+            emptyWarning.classList.remove('hidden');
+            submitBtn.disabled = true;
+        } else {
+            emptyWarning.classList.add('hidden');
+            submitBtn.disabled = false;
+
+            items.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-[#f7f2e8]/50';
+
+                const seqTd = document.createElement('td');
+                seqTd.className = 'border-l border-stone-100 px-3 py-2 text-center text-xs font-bold text-stone-500 tabular-nums';
+                seqTd.textContent = String(idx + 1);
+
+                const nameTd = document.createElement('td');
+                nameTd.className = 'border-l border-stone-100 px-4 py-2 font-bold text-[#0f0e0c]';
+                nameTd.textContent = item.name || '';
+
+                const unitTd = document.createElement('td');
+                unitTd.className = 'px-4 py-2 text-center text-xs font-semibold text-stone-600';
+                unitTd.textContent = item.unit || '—';
+
+                tr.appendChild(seqTd);
+                tr.appendChild(nameTd);
+                tr.appendChild(unitTd);
+                tbody.appendChild(tr);
+
+                const nameInput = document.createElement('input');
+                nameInput.type = 'hidden';
+                nameInput.name = `items[${idx}][name]`;
+                nameInput.value = item.name || '';
+                hiddenContainer.appendChild(nameInput);
+
+                const unitInput = document.createElement('input');
+                unitInput.type = 'hidden';
+                unitInput.name = `items[${idx}][unit]`;
+                unitInput.value = item.unit || '';
+                hiddenContainer.appendChild(unitInput);
+            });
+        }
+
+        openModal('import-items-modal');
     }
 
     @if ($focusQuoteId)

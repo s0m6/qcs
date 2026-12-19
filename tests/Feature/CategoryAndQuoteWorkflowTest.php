@@ -274,4 +274,163 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $detailsResponse->assertSee('115.00');
         $detailsResponse->assertDontSee('999.00');
     }
+
+    public function test_items_can_be_previewed_and_imported_from_xlsx_and_csv(): void
+    {
+        $admin = User::factory()->create(['has_all_categories' => true]);
+        $admin->assignRole('super-admin');
+
+        $category = Category::factory()->create(['name' => 'مواد بناء', 'created_by' => $admin->id]);
+
+        $sharedStringsXml = '<?xml version="1.0" encoding="UTF-8"?>'
+            .'<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="4" uniqueCount="4">'
+            .'<si><t>إسمنت مقاوم</t></si>'
+            .'<si><t>كيس</t></si>'
+            .'<si><t>حديد تسليح 16 ملم</t></si>'
+            .'<si><t>طن</t></si>'
+            .'</sst>';
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8"?>'
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            .'<sheetData>'
+            .'<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>'
+            .'<row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2" t="s"><v>3</v></c></row>'
+            .'<row r="3"><c r="A3" t="s"><v>1</v></c></row>'
+            .'<row r="4"><c r="B4" t="s"><v>1</v></c></row>'
+            .'<row r="5"><c r="A5" t="inlineStr"><is><t>رمل أبيض</t></is></c></row>'
+            .'</sheetData>'
+            .'</worksheet>';
+
+        $xlsxBinary = $this->buildZipArchive([
+            'xl/sharedStrings.xml' => $sharedStringsXml,
+            'xl/worksheets/sheet1.xml' => $sheetXml,
+        ]);
+
+        $xlsxFile = UploadedFile::fake()->createWithContent('items.xlsx', $xlsxBinary);
+
+        $previewResponse = $this->actingAs($admin)
+            ->postJson(route('categories.items.import-preview', $category), [
+                'file' => $xlsxFile,
+            ]);
+
+        $previewResponse->assertOk()
+            ->assertJson([
+                'valid_count' => 4,
+                'skipped_count' => 1,
+            ]);
+
+        $validItems = $previewResponse->json('valid_items');
+        $this->assertEquals('إسمنت مقاوم', $validItems[0]['name']);
+        $this->assertEquals('كيس', $validItems[0]['unit']);
+        $this->assertEquals('حديد تسليح 16 ملم', $validItems[1]['name']);
+        $this->assertEquals('طن', $validItems[1]['unit']);
+        $this->assertEquals('رمل أبيض', $validItems[3]['name']);
+        $this->assertNull($validItems[3]['unit']);
+
+        $this->actingAs($admin)
+            ->post(route('categories.items.import-confirm', $category), [
+                'items' => $validItems,
+            ])
+            ->assertRedirect();
+
+        $this->assertCount(4, $category->fresh()->items);
+        $this->assertDatabaseHas('category_items', [
+            'category_id' => $category->id,
+            'name' => 'إسمنت مقاوم',
+            'unit' => 'كيس',
+            'sort_order' => 1,
+        ]);
+        $this->assertDatabaseHas('category_items', [
+            'category_id' => $category->id,
+            'name' => 'رمل أبيض',
+            'unit' => null,
+            'sort_order' => 4,
+        ]);
+
+        $viewer = User::factory()->create(['has_all_categories' => true]);
+        $viewer->assignRole('viewer');
+
+        $csvFile = UploadedFile::fake()->createWithContent('items.csv', "بند 1,حبة\nبند 2,\n");
+        $this->actingAs($viewer)
+            ->postJson(route('categories.items.import-preview', $category), ['file' => $csvFile])
+            ->assertForbidden();
+        $this->actingAs($viewer)
+            ->post(route('categories.items.import-confirm', $category), ['items' => [['name' => 'test']]])
+            ->assertForbidden();
+    }
+
+    /**
+     * Build a minimal PKZIP archive in memory for testing .xlsx parsing without ext-zip.
+     *
+     * @param  array<string, string>  $files
+     */
+    private function buildZipArchive(array $files): string
+    {
+        $localData = '';
+        $centralDir = '';
+        $offset = 0;
+
+        foreach ($files as $name => $content) {
+            $compressed = gzdeflate($content);
+            $crc = crc32($content);
+            $uncompSize = strlen($content);
+            $compSize = strlen($compressed);
+            $nameLen = strlen($name);
+
+            $localHeader = pack(
+                'VvvvvvVVVvv',
+                0x04034B50,
+                20,
+                0,
+                8,
+                0,
+                0,
+                $crc,
+                $compSize,
+                $uncompSize,
+                $nameLen,
+                0
+            );
+
+            $localData .= $localHeader.$name.$compressed;
+
+            $centralHeader = pack(
+                'VvvvvvvVVVvvvvvVV',
+                0x02014B50,
+                20,
+                20,
+                0,
+                8,
+                0,
+                0,
+                $crc,
+                $compSize,
+                $uncompSize,
+                $nameLen,
+                0,
+                0,
+                0,
+                0,
+                0,
+                $offset
+            );
+
+            $centralDir .= $centralHeader.$name;
+            $offset += strlen($localHeader) + $nameLen + $compSize;
+        }
+
+        $eocd = pack(
+            'VvvvvVVv',
+            0x06054B50,
+            0,
+            0,
+            count($files),
+            count($files),
+            strlen($centralDir),
+            $offset,
+            0
+        );
+
+        return $localData.$centralDir.$eocd;
+    }
 }
