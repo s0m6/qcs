@@ -40,6 +40,15 @@
                         <span class="inline-flex items-center rounded-full bg-[#c9a76e] px-3 py-0.5 text-xs font-extrabold text-[#0f0e0c]">
                             ✓ اعتماد سعر
                         </span>
+                        @if ($approval->is_modified)
+                            <span class="inline-flex items-center rounded-full bg-amber-400/20 border border-amber-400/40 px-3 py-0.5 text-xs font-extrabold text-amber-300">
+                                تم تعديل بعض الأسعار يدوياً وقت الاعتماد
+                            </span>
+                        @else
+                            <span class="inline-flex items-center rounded-full bg-emerald-400/20 border border-emerald-400/40 px-3 py-0.5 text-xs font-extrabold text-emerald-300">
+                                بناءً على أقل أسعار النظام
+                            </span>
+                        @endif
                         <h2 class="text-2xl font-extrabold">{{ $approval->title }}</h2>
                     </div>
                     @if ($approval->notes)
@@ -95,7 +104,7 @@
                             @foreach ($snapshotQuotes as $sq)
                                 <th class="border-l border-stone-200 px-4 py-3.5 text-center">{{ $sq['title'] ?? '—' }}</th>
                             @endforeach
-                            <th class="border-l border-stone-200 bg-emerald-50 px-4 py-3.5 text-center text-emerald-900">السعر المعتمد (الأقل)</th>
+                            <th class="border-l border-stone-200 bg-emerald-50 px-4 py-3.5 text-center text-emerald-900">السعر المعتمد</th>
                             <th class="bg-[#f7f2e8] px-4 py-3.5 text-center text-[#0f0e0c]">العرض صاحب أقل سعر</th>
                         </tr>
                     </thead>
@@ -104,7 +113,9 @@
                             @php
                                 $winningIds = $sItem['winning_quote_ids'] ?? [];
                                 $quotePrices = $sItem['quote_prices'] ?? [];
-                                $minPrice = $sItem['min_price'] ?? null;
+                                $approvedPrice = $sItem['approved_price'] ?? $sItem['min_price'] ?? null;
+                                $systemMin = $sItem['system_min_price'] ?? null;
+                                $itemModified = ! empty($sItem['is_modified']);
                                 $winningTitles = $sItem['winning_quote_titles'] ?? [];
                             @endphp
                             <tr class="hover:bg-[#f7f2e8]/50">
@@ -129,8 +140,13 @@
                                     </td>
                                 @endforeach
 
-                                <td class="border-l border-stone-100 bg-emerald-50/70 px-4 py-3 text-center text-sm font-black text-emerald-800 tabular-nums">
-                                    {{ $minPrice !== null ? number_format((float) $minPrice, 2) : '—' }}
+                                <td class="border-l border-stone-100 px-4 py-3 text-center text-sm font-black tabular-nums {{ $itemModified ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50/70 text-emerald-800' }}">
+                                    <div>{{ $approvedPrice !== null ? number_format((float) $approvedPrice, 2) : '—' }}</div>
+                                    @if ($itemModified && $systemMin !== null)
+                                        <div class="mt-0.5 text-[10px] font-bold text-amber-700">
+                                            أقل سعر بالنظام: <span class="num-en">{{ number_format((float) $systemMin, 2) }}</span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="bg-[#fcfaf5] px-4 py-3 text-center text-xs font-bold text-[#0f0e0c]">
                                     @if (count($winningTitles) > 0)
@@ -275,9 +291,11 @@
         updatePdfPreviewState();
     }
 
+    const approvalModifiedInDb = @json((bool) $approval->is_modified);
+
     function updatePdfPreviewState() {
         const inputs = Array.from(document.querySelectorAll('.pdf-price-input'));
-        let modified = false;
+        let modified = approvalModifiedInDb;
         let total = 0;
 
         inputs.forEach((input) => {

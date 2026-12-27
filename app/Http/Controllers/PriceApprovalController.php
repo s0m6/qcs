@@ -29,6 +29,7 @@ class PriceApprovalController extends Controller
             'base_quote_id' => ['nullable', 'integer'],
             'title' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'prices' => ['nullable', 'array'],
         ], [
             'item_ids.required' => 'يرجى تحديد بند واحد على الأقل لاعتماد السعر.',
             'quote_ids.required' => 'يرجى تحديد عرضي سعر على الأقل لاعتماد السعر.',
@@ -52,11 +53,51 @@ class PriceApprovalController extends Controller
         $baseQuoteId = isset($validated['base_quote_id']) ? (int) $validated['base_quote_id'] : null;
         $result = $this->comparisonService->build($items, $quotes, $baseQuoteId);
 
-        if (! $result['hasAnyMinPrice']) {
+        $submittedPrices = $request->input('prices', []);
+        $snapshot = $result['snapshot'];
+        $anyModified = false;
+        $totalApproved = 0.0;
+        $hasAnyPrice = false;
+
+        foreach ($snapshot['items'] as &$sItem) {
+            $itemId = (int) $sItem['category_item_id'];
+            $systemMin = $sItem['min_price'] !== null ? round((float) $sItem['min_price'], 2) : null;
+            $approvedPrice = $systemMin;
+
+            if (is_array($submittedPrices) && array_key_exists($itemId, $submittedPrices)) {
+                $raw = $this->normalizeDigits((string) $submittedPrices[$itemId]);
+                $approvedPrice = ($raw === '' || ! is_numeric($raw)) ? null : round(max(0, (float) $raw), 2);
+            }
+
+            $itemModified = ($systemMin === null && $approvedPrice !== null)
+                || ($systemMin !== null && $approvedPrice === null)
+                || ($systemMin !== null && $approvedPrice !== null && abs($systemMin - $approvedPrice) > 0.001);
+
+            if ($itemModified) {
+                $anyModified = true;
+            }
+
+            if ($approvedPrice !== null) {
+                $hasAnyPrice = true;
+                $totalApproved += $approvedPrice;
+            }
+
+            $sItem['system_min_price'] = $systemMin;
+            $sItem['approved_price'] = $approvedPrice;
+            $sItem['min_price'] = $approvedPrice;
+            $sItem['is_modified'] = $itemModified;
+        }
+        unset($sItem);
+
+        if (! $hasAnyPrice) {
             return back()->withErrors([
                 'approve' => 'لا توجد أسعار مدخلة لاعتمادها في البنود المحددة.',
             ]);
         }
+
+        $totalApproved = round($totalApproved, 2);
+        $snapshot['is_modified'] = $anyModified;
+        $snapshot['total_approved'] = $totalApproved;
 
         $nextNumber = $category->priceApprovals()->count() + 1;
         $title = trim((string) ($validated['title'] ?? ''));
@@ -68,16 +109,21 @@ class PriceApprovalController extends Controller
             'category_id' => $category->id,
             'title' => $title,
             'notes' => $validated['notes'] ?? null,
-            'total_amount' => $result['totalApproved'],
+            'total_amount' => $totalApproved,
+            'is_modified' => $anyModified,
             'sort_order' => $category->nextColumnSortOrder(),
-            'snapshot' => $result['snapshot'],
+            'snapshot' => $snapshot,
             'approved_by' => $request->user()->id,
             'approved_at' => now(),
         ]);
 
+        $statusMsg = $anyModified
+            ? "تم اعتماد السعر «{$approval->title}» (مع تعديل بعض الأسعار يدوياً) وإضافته كعمود في التصنيف بنجاح."
+            : "تم اعتماد السعر «{$approval->title}» (بناءً على أقل أسعار النظام) وإضافته كعمود في التصنيف بنجاح.";
+
         return redirect()
             ->route('categories.show', $category)
-            ->with('success', "تم اعتماد السعر «{$approval->title}» وإضافته كعمود في التصنيف بنجاح.")
+            ->with('success', $statusMsg)
             ->with('focus_approval_id', $approval->id);
     }
 
@@ -108,21 +154,19 @@ class PriceApprovalController extends Controller
 
         $rows = [];
         $total = 0.0;
-        $isModified = false;
+        $isModified = (bool) $priceApproval->is_modified;
 
         foreach ($snapshotItems as $index => $sItem) {
-            $orig = isset($sItem['min_price']) && $sItem['min_price'] !== null
-                ? round((float) $sItem['min_price'], 2)
-                : null;
+            $savedPrice = $sItem['approved_price'] ?? $sItem['min_price'] ?? null;
+            $orig = $savedPrice !== null ? round((float) $savedPrice, 2) : null;
 
             $price = $orig;
             if (is_array($submittedPrices) && array_key_exists($index, $submittedPrices)) {
                 $raw = $this->normalizeDigits((string) $submittedPrices[$index]);
                 $price = ($raw === '' || ! is_numeric($raw)) ? null : round(max(0, (float) $raw), 2);
-            }
-
-            if (($orig === null && $price !== null) || ($orig !== null && $price === null) || ($orig !== null && $price !== null && abs($orig - $price) > 0.001)) {
-                $isModified = true;
+                if (($orig === null && $price !== null) || ($orig !== null && $price === null) || ($orig !== null && $price !== null && abs($orig - $price) > 0.001)) {
+                    $isModified = true;
+                }
             }
 
             if ($price !== null) {

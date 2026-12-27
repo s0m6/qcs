@@ -17,6 +17,7 @@ class PriceApproval extends Model
         'title',
         'notes',
         'total_amount',
+        'is_modified',
         'sort_order',
         'snapshot',
         'approved_by',
@@ -27,6 +28,7 @@ class PriceApproval extends Model
     {
         return [
             'total_amount' => 'decimal:2',
+            'is_modified' => 'boolean',
             'sort_order' => 'integer',
             'snapshot' => 'array',
             'approved_at' => 'datetime',
@@ -58,9 +60,8 @@ class PriceApproval extends Model
                 continue;
             }
             $itemId = (int) $entry['category_item_id'];
-            $map[$itemId] = isset($entry['min_price']) && $entry['min_price'] !== null
-                ? (float) $entry['min_price']
-                : null;
+            $value = $entry['approved_price'] ?? $entry['min_price'] ?? null;
+            $map[$itemId] = $value !== null ? (float) $value : null;
         }
 
         return $map;

@@ -122,6 +122,9 @@
                                     class="border-l border-stone-200 px-4 py-3 text-center {{ $isBase ? 'bg-[#f7f2e8] text-[#0f0e0c]' : 'bg-white' }}">
                                     <div class="flex flex-col items-center gap-1">
                                         <span class="text-sm font-extrabold">{{ $quote->title }}</span>
+                                        @if ($quote->quote_date)
+                                            <span class="num-en text-[11px] font-bold text-stone-500">{{ $quote->quote_date->format('Y-m-d') }}</span>
+                                        @endif
                                         <div class="flex flex-wrap items-center justify-center gap-1.5">
                                             @if ($isBase)
                                                 <span class="rounded-full bg-[#0f0e0c] px-2.5 py-0.5 text-[10px] font-bold text-[#c9a76e]">العرض المرجعي</span>
@@ -280,57 +283,126 @@
         </div>
     </div>
 
-    <!-- Modal: Confirm Price Approval -->
+    <!-- Modal: Confirm / Edit Price Approval -->
     @if ($canApprovePrices && $hasAnyMinPrice)
         <div id="approve-prices-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
-            <div class="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <form method="POST" action="{{ route('categories.price-approvals.store', $category) }}"
+                  class="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+                @csrf
+                @foreach ($items as $item)
+                    <input type="hidden" name="item_ids[]" value="{{ $item->id }}">
+                @endforeach
+                @foreach ($quotes as $q)
+                    <input type="hidden" name="quote_ids[]" value="{{ $q->id }}">
+                @endforeach
+                <input type="hidden" name="base_quote_id" value="{{ $baseQuote->id }}">
+
                 <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
-                    <h3 class="text-base font-bold text-[#c9a76e]">اعتماد أقل الأسعار وحفظها في التصنيف</h3>
+                    <div>
+                        <h3 class="text-base font-bold text-[#c9a76e]">مراجعة واعتماد أسعار البنود</h3>
+                        <p class="mt-0.5 text-xs text-stone-300">يمكنك اعتماد أقل أسعار النظام كما هي، أو تعديل سعر أي بند قبل الحفظ.</p>
+                    </div>
                     <button type="button" onclick="closeApprovePricesModal()" class="rounded-lg p-1 text-stone-300 hover:bg-white/10">✕</button>
                 </div>
 
-                <form method="POST" action="{{ route('categories.price-approvals.store', $category) }}" class="space-y-4 p-6">
-                    @csrf
-                    @foreach ($items as $item)
-                        <input type="hidden" name="item_ids[]" value="{{ $item->id }}">
-                    @endforeach
-                    @foreach ($quotes as $q)
-                        <input type="hidden" name="quote_ids[]" value="{{ $q->id }}">
-                    @endforeach
-                    <input type="hidden" name="base_quote_id" value="{{ $baseQuote->id }}">
+                <div class="flex-1 space-y-4 overflow-y-auto p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c9a76e]/40 bg-[#f7f2e8] px-4 py-3 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-[#0f0e0c]">حالة الاعتماد:</span>
+                            <span id="approve-source-badge" class="rounded-full bg-emerald-100 px-3 py-1 font-extrabold text-emerald-800">
+                                تسعير معتمد (وفق أقل أسعار النظام)
+                            </span>
+                        </div>
+                        <button type="button" onclick="resetApprovalPrices()"
+                                class="rounded-lg border border-stone-300 bg-white px-3 py-1 font-bold text-[#0f0e0c] hover:bg-stone-100">
+                            استعادة أقل أسعار النظام
+                        </button>
+                    </div>
 
-                    <div class="rounded-2xl border border-[#c9a76e]/50 bg-[#f7f2e8] p-4 text-xs leading-relaxed text-[#0f0e0c]">
-                        سيتم أخذ <strong>أقل سعر لكل بند</strong> من العروض الـ ({{ $quotes->count() }}) المقارنة وحفظها كعمود جديد باسم <strong>اعتماد سعر</strong> في صفحة التصنيف، مع حفظ لقطة ثابتة للأرقام وبيانات العروض المرتبطة وتاريخ ووقت الاعتماد.
-                        <div class="mt-2 flex items-center justify-between border-t border-[#c9a76e]/30 pt-2 font-extrabold">
-                            <span>إجمالي أقل الأسعار المعتمدة:</span>
-                            <span class="text-sm text-emerald-700 tabular-nums">{{ number_format($totalApproved, 2) }}</span>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-xs font-bold text-[#0f0e0c]">عنوان عمود الاعتماد <span class="text-rose-500">*</span></label>
+                            <input type="text" name="title" value="اعتماد سعر #{{ $nextApprovalNumber }}" required
+                                   class="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-bold text-[#0f0e0c]">ملاحظات الاعتماد (اختياري)</label>
+                            <input type="text" name="notes" placeholder="أي ملاحظات حول هذا الاعتماد..."
+                                   class="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20">
                         </div>
                     </div>
 
-                    <div>
-                        <label class="mb-1.5 block text-sm font-semibold text-[#0f0e0c]">عنوان عمود الاعتماد</label>
-                        <input type="text" name="title" value="اعتماد سعر #{{ $nextApprovalNumber }}" required
-                               class="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20">
+                    <div class="max-h-72 overflow-y-auto rounded-2xl border border-stone-200">
+                        <table class="w-full border-collapse text-right text-sm">
+                            <thead class="sticky top-0 z-10 bg-[#f3efe7]">
+                                <tr class="border-b border-stone-200 text-xs font-extrabold text-[#0f0e0c]">
+                                    <th class="w-12 border-l border-stone-200 px-3 py-2.5 text-center">م</th>
+                                    <th class="border-l border-stone-200 px-4 py-2.5">اسم البند</th>
+                                    <th class="w-32 border-l border-stone-200 px-3 py-2.5 text-center">أقل سعر بالنظام</th>
+                                    <th class="w-40 px-3 py-2.5 text-center">السعر المعتمد</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-stone-100">
+                                @foreach ($rows as $row)
+                                    @php
+                                        $minPrice = $row['min_price'];
+                                        $rawVal = $minPrice !== null ? number_format((float) $minPrice, 2, '.', '') : '';
+                                    @endphp
+                                    <tr class="hover:bg-[#f7f2e8]/40">
+                                        <td lang="en" class="num-en border-l border-stone-100 px-3 py-2 text-center text-xs font-bold text-stone-500 tabular-nums">
+                                            {{ $row['seq'] }}
+                                        </td>
+                                        <td class="border-l border-stone-100 px-4 py-2">
+                                            <div class="font-bold text-[#0f0e0c]">{{ $row['item']->name }}</div>
+                                            @if ($row['item']->unit)
+                                                <div class="text-[11px] text-stone-400">{{ $row['item']->unit }}</div>
+                                            @endif
+                                        </td>
+                                        <td lang="en" class="num-en border-l border-stone-100 bg-emerald-50/40 px-3 py-2 text-center text-xs font-extrabold text-emerald-800 tabular-nums">
+                                            {{ $minPrice !== null ? number_format((float) $minPrice, 2) : '—' }}
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            <input type="text"
+                                                   name="prices[{{ $row['item']->id }}]"
+                                                   value="{{ $rawVal }}"
+                                                   data-original="{{ $rawVal }}"
+                                                   oninput="sanitizeApprovalDigits(this); updateApprovalModalState()"
+                                                   lang="en"
+                                                   inputmode="decimal"
+                                                   dir="ltr"
+                                                   placeholder="0.00"
+                                                   class="approve-price-input num-en w-full rounded-xl border border-stone-200 bg-[#faf8f4] px-3 py-1.5 text-center text-sm font-bold text-[#0f0e0c] tabular-nums outline-none transition focus:border-[#c9a76e] focus:bg-white focus:ring-2 focus:ring-[#c9a76e]/25">
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr class="border-t border-stone-200 bg-[#f7f2e8] text-xs font-extrabold text-[#0f0e0c]">
+                                    <td colspan="2" class="border-l border-stone-200 px-4 py-2.5">الإجمالي</td>
+                                    <td lang="en" class="num-en border-l border-stone-200 px-3 py-2.5 text-center text-xs font-bold text-stone-600 tabular-nums">
+                                        {{ number_format($totalApproved, 2) }}
+                                    </td>
+                                    <td id="approve-modal-total" lang="en" class="num-en px-3 py-2.5 text-center text-sm font-black text-emerald-800 tabular-nums">
+                                        {{ number_format($totalApproved, 2) }}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
+                </div>
 
-                    <div>
-                        <label class="mb-1.5 block text-sm font-semibold text-[#0f0e0c]">ملاحظات الاعتماد (اختياري)</label>
-                        <textarea name="notes" rows="2" placeholder="أي ملاحظات حول هذا الاعتماد..."
-                                  class="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20"></textarea>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeApprovePricesModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-100">إلغاء</button>
-                        <button type="submit" class="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-extrabold text-white shadow-xs hover:bg-emerald-700">
-                            تأكيد اعتماد السعر
-                        </button>
-                    </div>
-                </form>
-            </div>
+                <div class="flex items-center justify-end gap-2 border-t border-stone-200 bg-stone-50 px-6 py-4">
+                    <button type="button" onclick="closeApprovePricesModal()" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-200/70">إلغاء</button>
+                    <button type="submit" class="rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-extrabold text-white shadow-xs hover:bg-emerald-700">
+                        تأكيد اعتماد السعر
+                    </button>
+                </div>
+            </form>
         </div>
 
         <script>
             function openApprovePricesModal() {
+                updateApprovalModalState();
                 const modal = document.getElementById('approve-prices-modal');
                 if (modal) {
                     modal.classList.remove('hidden');
@@ -343,6 +415,79 @@
                 if (modal) {
                     modal.classList.add('hidden');
                     modal.classList.remove('flex');
+                }
+            }
+
+            function sanitizeApprovalDigits(input) {
+                const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '٫', '،'];
+                const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '.'];
+                let val = input.value;
+                arabic.forEach((ch, idx) => {
+                    val = val.split(ch).join(english[idx]);
+                });
+                val = val.replace(/[^0-9.]/g, '');
+                const firstDot = val.indexOf('.');
+                if (firstDot !== -1) {
+                    val = val.slice(0, firstDot + 1) + val.slice(firstDot + 1).replace(/\./g, '');
+                }
+                if (input.value !== val) {
+                    input.value = val;
+                }
+            }
+
+            function resetApprovalPrices() {
+                document.querySelectorAll('.approve-price-input').forEach((input) => {
+                    input.value = input.dataset.original || '';
+                });
+                updateApprovalModalState();
+            }
+
+            function updateApprovalModalState() {
+                const inputs = Array.from(document.querySelectorAll('.approve-price-input'));
+                let modified = false;
+                let total = 0;
+
+                inputs.forEach((input) => {
+                    const orig = input.dataset.original || '';
+                    const cur = input.value.trim();
+                    const origNum = orig === '' ? null : parseFloat(orig);
+                    const curNum = cur === '' ? null : parseFloat(cur);
+
+                    const cellModified = (origNum === null && curNum !== null)
+                        || (origNum !== null && curNum === null)
+                        || (origNum !== null && curNum !== null && Math.abs(origNum - curNum) > 0.001);
+
+                    if (cellModified) {
+                        modified = true;
+                        input.classList.add('border-amber-400', 'bg-amber-50');
+                        input.classList.remove('border-stone-200', 'bg-[#faf8f4]');
+                    } else {
+                        input.classList.remove('border-amber-400', 'bg-amber-50');
+                        input.classList.add('border-stone-200', 'bg-[#faf8f4]');
+                    }
+
+                    if (curNum !== null && !isNaN(curNum) && curNum >= 0) {
+                        total += curNum;
+                    }
+                });
+
+                const badge = document.getElementById('approve-source-badge');
+                if (badge) {
+                    if (modified) {
+                        badge.textContent = 'تسعير معدل (تم تعديل بعض الأسعار يدوياً)';
+                        badge.className = 'rounded-full bg-amber-100 px-3 py-1 font-extrabold text-amber-800';
+                    } else {
+                        badge.textContent = 'تسعير معتمد (وفق أقل أسعار النظام)';
+                        badge.className = 'rounded-full bg-emerald-100 px-3 py-1 font-extrabold text-emerald-800';
+                    }
+                }
+
+                const totalEl = document.getElementById('approve-modal-total');
+                if (totalEl) {
+                    totalEl.textContent = total.toLocaleString('en-US', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
                 }
             }
         </script>

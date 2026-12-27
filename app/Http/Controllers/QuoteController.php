@@ -21,11 +21,14 @@ class QuoteController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:150'],
+            'quote_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'attachments' => ['nullable', 'array', 'max:10'],
             'attachments.*' => ['file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx'],
         ], [
             'title.required' => 'يرجى إدخال اسم عرض السعر.',
+            'quote_date.required' => 'يرجى تحديد تاريخ عرض السعر.',
+            'quote_date.date' => 'تاريخ عرض السعر غير صالح.',
             'attachments.*.mimes' => 'صيغ المرفقات المدعومة: PDF, JPG, PNG, WEBP, Word, Excel.',
             'attachments.*.max' => 'حجم كل مرفق يجب ألا يتجاوز 10 ميجابايت.',
         ]);
@@ -33,6 +36,7 @@ class QuoteController extends Controller
         $quote = Quote::create([
             'category_id' => $category->id,
             'title' => trim($validated['title']),
+            'quote_date' => $validated['quote_date'],
             'notes' => $validated['notes'] ?? null,
             'sort_order' => $category->nextColumnSortOrder(),
             'status' => QuoteStatus::Open,
@@ -57,13 +61,19 @@ class QuoteController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:150'],
+            'quote_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'attachments' => ['nullable', 'array', 'max:10'],
             'attachments.*' => ['file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx'],
+        ], [
+            'title.required' => 'يرجى إدخال اسم عرض السعر.',
+            'quote_date.required' => 'يرجى تحديد تاريخ عرض السعر.',
+            'quote_date.date' => 'تاريخ عرض السعر غير صالح.',
         ]);
 
         $quote->update([
             'title' => trim($validated['title']),
+            'quote_date' => $validated['quote_date'],
             'notes' => $validated['notes'] ?? null,
         ]);
 

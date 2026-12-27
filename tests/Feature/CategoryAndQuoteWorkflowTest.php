@@ -55,6 +55,7 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $this->actingAs($admin)
             ->post(route('categories.quotes.store', $category), [
                 'title' => 'عرض 1',
+                'quote_date' => '2026-12-20',
                 'notes' => 'ملاحظة العرض الأول',
                 'attachments' => [$file],
             ])
@@ -62,6 +63,7 @@ class CategoryAndQuoteWorkflowTest extends TestCase
 
         $quote = Quote::where('title', 'عرض 1')->firstOrFail();
         $this->assertEquals(QuoteStatus::Open, $quote->status);
+        $this->assertEquals('2026-12-20', $quote->quote_date?->toDateString());
         $this->assertCount(1, $quote->attachments);
         Storage::disk('local')->assertExists($quote->attachments->first()->file_path);
 
@@ -236,6 +238,7 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $this->actingAs($manager)
             ->post(route('categories.quotes.store', $category), [
                 'title' => 'عرض 4',
+                'quote_date' => '2026-12-27',
             ])
             ->assertRedirect();
 
@@ -432,5 +435,57 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         );
 
         return $localData.$centralDir.$eocd;
+    }
+
+    public function test_price_approval_supports_manual_price_override_with_modified_flag(): void
+    {
+        $manager = User::factory()->create(['has_all_categories' => true]);
+        $manager->assignRole('procurement-manager');
+
+        $category = Category::factory()->create(['name' => 'تشطيبات', 'created_by' => $manager->id]);
+        $item1 = CategoryItem::factory()->create(['category_id' => $category->id, 'name' => 'دهان بلاستيك']);
+        $item2 = CategoryItem::factory()->create(['category_id' => $category->id, 'name' => 'معجون حوائط']);
+
+        $q1 = Quote::factory()->create(['category_id' => $category->id, 'title' => 'عرض أ', 'quote_date' => '2026-12-25']);
+        $q2 = Quote::factory()->create(['category_id' => $category->id, 'title' => 'عرض ب', 'quote_date' => '2026-12-26']);
+
+        $q1->prices()->create(['category_item_id' => $item1->id, 'price' => 100]);
+        $q1->prices()->create(['category_item_id' => $item2->id, 'price' => 50]);
+
+        $q2->prices()->create(['category_item_id' => $item1->id, 'price' => 120]);
+        $q2->prices()->create(['category_item_id' => $item2->id, 'price' => 45]);
+
+        // Approve with manual override on item1 (85 instead of system min 100)
+        $this->actingAs($manager)
+            ->post(route('categories.price-approvals.store', $category), [
+                'item_ids' => [$item1->id, $item2->id],
+                'quote_ids' => [$q1->id, $q2->id],
+                'title' => 'اعتماد معدل #1',
+                'prices' => [
+                    $item1->id => '85.00',
+                    $item2->id => '45.00',
+                ],
+            ])
+            ->assertRedirect(route('categories.show', $category));
+
+        $approval = PriceApproval::where('category_id', $category->id)->firstOrFail();
+        $this->assertTrue($approval->is_modified);
+        $this->assertEquals(130.00, (float) $approval->total_amount);
+
+        $priceMap = $approval->itemPriceMap();
+        $this->assertEquals(85.0, $priceMap[$item1->id]);
+        $this->assertEquals(45.0, $priceMap[$item2->id]);
+
+        $showResponse = $this->actingAs($manager)->get(route('categories.show', $category));
+        $showResponse->assertOk();
+        $showResponse->assertSee('معدل يدوياً');
+        $showResponse->assertSee('2026-12-25');
+        $showResponse->assertSee('85.00');
+
+        $detailsResponse = $this->actingAs($manager)->get(route('categories.price-approvals.show', [$category, $approval]));
+        $detailsResponse->assertOk();
+        $detailsResponse->assertSee('تم تعديل بعض الأسعار يدوياً وقت الاعتماد');
+        $detailsResponse->assertSee('أقل سعر بالنظام:');
+        $detailsResponse->assertSee('100.00');
     }
 }

@@ -23,6 +23,7 @@
                 $quote->id => [
                     'id' => $quote->id,
                     'title' => $quote->title,
+                    'quote_date' => $quote->quote_date?->format('Y-m-d'),
                     'notes' => $quote->notes,
                     'status' => $quote->status->value,
                     'status_label' => $quote->status->label(),
@@ -222,6 +223,11 @@
                                                         <div class="truncate text-sm font-extrabold text-[#0f0e0c]" title="{{ $quote->title }}">
                                                             {{ $quote->title }}
                                                         </div>
+                                                        @if ($quote->quote_date)
+                                                            <div class="mt-0.5 text-[11px] font-bold text-stone-500">
+                                                                التاريخ: <span class="num-en tabular-nums text-[#0f0e0c]">{{ $quote->quote_date->format('Y-m-d') }}</span>
+                                                            </div>
+                                                        @endif
                                                         <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                                             <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold {{ $quote->status->badgeClasses() }}">
                                                                 @if ($isLocked)
@@ -321,9 +327,16 @@
                                         <div class="space-y-2">
                                             <div class="flex items-start justify-between gap-2">
                                                 <div class="min-w-0">
-                                                    <span class="inline-flex items-center gap-1 rounded-full bg-[#0f0e0c] px-2.5 py-0.5 text-[10px] font-extrabold text-[#c9a76e]">
-                                                        ✓ اعتماد سعر
-                                                    </span>
+                                                    <div class="flex flex-wrap items-center gap-1">
+                                                        <span class="inline-flex items-center gap-1 rounded-full bg-[#0f0e0c] px-2.5 py-0.5 text-[10px] font-extrabold text-[#c9a76e]">
+                                                            ✓ اعتماد سعر
+                                                        </span>
+                                                        @if ($approval->is_modified)
+                                                            <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
+                                                                معدل يدوياً
+                                                            </span>
+                                                        @endif
+                                                    </div>
                                                     <div class="mt-1 truncate text-sm font-extrabold text-[#0f0e0c]" title="{{ $approval->title }}">
                                                         {{ $approval->title }}
                                                     </div>
@@ -541,6 +554,12 @@
                                value="عرض {{ $quotes->count() + 1 }}"
                                placeholder="مثال: عرض 1 - شركة الإتقان"
                                class="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20">
+                    </div>
+
+                    <div>
+                        <label class="mb-1.5 block text-sm font-semibold text-[#0f0e0c]">تاريخ عرض السعر <span class="text-rose-500">*</span></label>
+                        <input type="date" name="quote_date" required value="{{ now()->toDateString() }}"
+                               class="num-en w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e] focus:ring-4 focus:ring-[#c9a76e]/20">
                     </div>
 
                     <div>
@@ -869,6 +888,10 @@
                         <span id="qd-status" class="mr-1 font-bold text-[#0f0e0c]"></span>
                     </div>
                     <div>
+                        <span class="text-stone-500">تاريخ عرض السعر:</span>
+                        <span id="qd-quote-date" class="num-en mr-1 font-bold text-[#0f0e0c]"></span>
+                    </div>
+                    <div>
                         <span class="text-stone-500">أنشئ بواسطة:</span>
                         <span id="qd-creator" class="mr-1 font-bold text-[#0f0e0c]"></span>
                     </div>
@@ -897,6 +920,11 @@
                             <label class="mb-1 block text-xs font-bold text-[#0f0e0c]">تعديل اسم العرض</label>
                             <input id="qd-edit-title" type="text" name="title" required
                                    class="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-[#c9a76e]">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-bold text-[#0f0e0c]">تاريخ عرض السعر <span class="text-rose-500">*</span></label>
+                            <input id="qd-edit-date" type="date" name="quote_date" required
+                                   class="num-en w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-[#c9a76e]">
                         </div>
                         <div>
                             <label class="mb-1 block text-xs font-bold text-[#0f0e0c]">تعديل الملاحظات</label>
@@ -1064,6 +1092,7 @@
 
         document.getElementById('qd-header-title').textContent = meta.title;
         document.getElementById('qd-status').textContent = meta.status_label;
+        document.getElementById('qd-quote-date').textContent = meta.quote_date || '—';
         document.getElementById('qd-creator').textContent = meta.creator_name || '—';
 
         const lockBox = document.getElementById('qd-lock-box');
@@ -1098,6 +1127,7 @@
             editForm.classList.remove('hidden');
             editForm.action = meta.update_url;
             document.getElementById('qd-edit-title').value = meta.title || '';
+            document.getElementById('qd-edit-date').value = meta.quote_date || '';
             document.getElementById('qd-edit-notes').value = meta.notes || '';
         } else {
             if (editForm) editForm.classList.add('hidden');

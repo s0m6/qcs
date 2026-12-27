@@ -24,6 +24,7 @@ class PriceApprovalFactory extends Factory
             'title' => 'اعتماد سعر #'.fake()->numberBetween(1, 10),
             'notes' => null,
             'total_amount' => 0,
+            'is_modified' => false,
             'sort_order' => 1,
             'snapshot' => [
                 'base_quote_id' => null,

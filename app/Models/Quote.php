@@ -18,6 +18,7 @@ class Quote extends Model
         'category_id',
         'title',
         'notes',
+        'quote_date',
         'sort_order',
         'status',
         'locked_at',
@@ -30,6 +31,7 @@ class Quote extends Model
     {
         return [
             'status' => QuoteStatus::class,
+            'quote_date' => 'date',
             'locked_at' => 'date',
             'sort_order' => 'integer',
         ];

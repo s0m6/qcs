@@ -24,6 +24,7 @@ class QuoteFactory extends Factory
             'category_id' => Category::factory(),
             'title' => 'عرض '.fake()->numberBetween(1, 20),
             'notes' => fake()->sentence(),
+            'quote_date' => now()->toDateString(),
             'sort_order' => 0,
             'status' => QuoteStatus::Open,
             'locked_at' => null,

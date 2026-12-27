@@ -45,6 +45,7 @@ class PermissionsAndAccessTest extends TestCase
         $this->actingAs($user)
             ->post(route('categories.quotes.store', $plumbing), [
                 'title' => 'عرض سباكة 1',
+                'quote_date' => '2026-12-27',
             ])
             ->assertRedirect();
 
