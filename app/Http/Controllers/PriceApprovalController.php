@@ -175,6 +175,7 @@ class PriceApprovalController extends Controller
 
             $rows[] = [
                 'seq' => $index + 1,
+                'winning_titles' => $sItem['winning_quote_titles'] ?? [],
                 'name' => $sItem['name'] ?? '—',
                 'unit' => $sItem['unit'] ?? null,
                 'price' => $price,
@@ -182,6 +183,7 @@ class PriceApprovalController extends Controller
         }
 
         $html = view('categories.price-approval-pdf', [
+            'showWinner' => $request->boolean('show_winner'),
             'category' => $category,
             'approval' => $priceApproval,
             'rows' => $rows,

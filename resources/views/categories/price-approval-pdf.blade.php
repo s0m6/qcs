@@ -99,6 +99,13 @@
 
         .col-name {
             text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .col-winner {
+            width: 30%;
+            overflow-wrap: anywhere;
+            text-align: center;
         }
 
         .unit {
@@ -140,6 +147,9 @@
                 <th class="col-seq">م</th>
                 <th class="col-name">اسم البند</th>
                 <th class="col-price">السعر</th>
+                @if ($showWinner)
+                    <th class="col-winner">صاحب أقل سعر</th>
+                @endif
             </tr>
         </thead>
         <tbody>
@@ -155,6 +165,9 @@
                     <td class="col-price num">
                         {{ $row['price'] !== null ? number_format((float) $row['price'], 2) : '—' }}
                     </td>
+                    @if ($showWinner)
+                        <td class="col-winner">{{ implode('، ', $row['winning_titles']) ?: '—' }}</td>
+                    @endif
                 </tr>
             @endforeach
         </tbody>

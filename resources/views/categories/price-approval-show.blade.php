@@ -172,7 +172,7 @@
     <!-- Modal: Pre-Print / Save PDF Price Review -->
     <div id="print-pdf-modal" data-modal class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-[#0f0e0c]/70 p-4 backdrop-blur-xs">
         <form method="POST" action="{{ route('categories.price-approvals.pdf', [$category, $approval]) }}"
-              onsubmit="closeModal('print-pdf-modal')"
+              id="pdf-export-form"
               class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
             @csrf
             <div class="flex items-center justify-between border-b-2 border-[#c9a76e] bg-[#0f0e0c] px-6 py-4 text-white">
@@ -196,6 +196,11 @@
                         استعادة أسعار النظام
                     </button>
                 </div>
+
+                <label class="flex items-center gap-2 text-sm font-semibold text-stone-700">
+                    <input type="checkbox" name="show_winner" value="1" class="h-4 w-4 rounded border-stone-300">
+                    إظهار عمود «صاحب أقل سعر» في ملف PDF
+                </label>
 
                 <div class="overflow-hidden rounded-2xl border border-stone-200">
                     <table class="w-full border-collapse text-right text-sm">
@@ -252,12 +257,21 @@
 
             <div class="flex items-center justify-end gap-2 border-t border-stone-200 bg-stone-50 px-6 py-4">
                 <button type="button" onclick="closeModal('print-pdf-modal')" class="rounded-xl px-4 py-2 text-sm font-semibold text-stone-600 hover:bg-stone-200/70">إلغاء</button>
-                <button type="submit"
+                <span role="alert" id="pdf-error" class="text-sm text-rose-700"></span>
+                <button type="submit" aria-live="polite"
                         class="inline-flex items-center gap-2 rounded-xl bg-[#0f0e0c] px-6 py-2.5 text-sm font-extrabold text-[#c9a76e] shadow-xs transition hover:bg-[#24211c]">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                     <span>إنشاء وتحميل ملف PDF</span>
+                    <span hidden>
+                        <svg width="18" height="18" style="display:inline-block;vertical-align:middle" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="42 15">
+                                <animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite"/>
+                            </circle>
+                        </svg>
+                        جارٍ تجهيز وتحميل الملف…
+                    </span>
                 </button>
             </div>
         </form>
@@ -266,6 +280,45 @@
 
 @push('scripts')
 <script>
+    const pdfForm = document.getElementById('pdf-export-form');
+    pdfForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = pdfForm.querySelector('button[type="submit"]');
+        if (button.disabled) return;
+        const error = document.getElementById('pdf-error');
+        const [label, progress] = button.querySelectorAll('span');
+        function setLoading(active) {
+            button.disabled = active;
+            button.querySelector('svg').style.display = active ? 'none' : '';
+            label.hidden = active;
+            progress.hidden = !active;
+        }
+
+        error.textContent = '';
+        setLoading(true);
+        try {
+            const response = await fetch(pdfForm.action, {method: 'POST', body: new FormData(pdfForm)});
+            if (!response.ok || !response.headers.get('Content-Type')?.includes('application/pdf')) {
+                throw new Error('PDF unavailable');
+            }
+            const file = await response.blob();
+            if (!file.size) throw new Error('Empty PDF');
+            const link = document.createElement('a');
+            const disposition = response.headers.get('Content-Disposition') || '';
+            link.download = disposition.match(/filename="?([^";]+)"?/i)?.[1] || 'price-approval.pdf';
+            link.href = URL.createObjectURL(file);
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+            closeModal('print-pdf-modal');
+        } catch {
+            error.textContent = 'تعذّر تحميل ملف PDF. حاول مرة أخرى.';
+        } finally {
+            setLoading(false);
+        }
+    });
+
     function openPrintPdfModal() {
         updatePdfPreviewState();
         openModal('print-pdf-modal');

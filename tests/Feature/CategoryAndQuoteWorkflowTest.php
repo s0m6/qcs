@@ -24,6 +24,21 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
     }
 
+    public function test_pdf_can_show_or_hide_tied_lowest_quotes(): void
+    {
+        $data = [
+            'category' => new Category(['name' => 'Materials']),
+            'approval' => new PriceApproval(['title' => 'Approval']),
+            'generatedAt' => '2026-12-28',
+            'isModified' => false,
+            'rows' => [['seq' => 1, 'name' => 'Steel', 'unit' => null, 'price' => 100, 'winning_titles' => ['A Ltd', 'B Ltd']]],
+        ];
+        $this->view('categories.price-approval-pdf', $data + ['showWinner' => false])
+            ->assertDontSee('صاحب أقل سعر')->assertDontSee('A Ltd');
+        $this->view('categories.price-approval-pdf', $data + ['showWinner' => true])
+            ->assertSeeInOrder(['اسم البند', 'السعر', 'صاحب أقل سعر', 'Steel', '100.00', 'A Ltd، B Ltd']);
+    }
+
     public function test_item_can_move_between_rows_with_gaps_in_the_order(): void
     {
         $admin = User::factory()->create(['has_all_categories' => true]);
@@ -202,6 +217,7 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $response->assertDontSee('الفرق بين الأعلى والأقل إجمالاً');
         $response->assertSee('+25.00');
         $response->assertSee('+25.00%');
+        $response->assertDontSee('الإجمالي الكلي للبنود المختارة');
         $response->assertSee('-20.00');
         $response->assertSee('-10.00%');
     }
@@ -269,6 +285,8 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $showResponse->assertSeeInOrder(['عرض 1', 'عرض 2', 'عرض 3 المعدل', 'اعتماد سعر #1', 'عرض 4']);
         $showResponse->assertSee('40.00');
         $showResponse->assertSee('115.00');
+        $showResponse->assertSee('تحديد كل البنود');
+        $this->assertSame($category->items()->count(), substr_count($showResponse->getContent(), 'class="compare-col compare-item-cb '));
         $showResponse->assertDontSee('الإجمالي الكلي لكل عمود');
 
         // Verify details page still shows frozen snapshot values (40.00 and original title 'عرض 3')

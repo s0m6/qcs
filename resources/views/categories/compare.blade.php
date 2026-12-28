@@ -242,42 +242,6 @@
                             </tr>
                         @endforeach
                     </tbody>
-
-                    <tfoot>
-                        <tr class="border-t-2 border-[#c9a76e] bg-[#0f0e0c] text-white">
-                            <td class="border-l border-white/10 px-3 py-4 text-center text-xs font-bold text-[#c9a76e]">Σ</td>
-                            <td class="border-l border-white/10 px-4 py-4 text-xs font-extrabold text-[#c9a76e]">الإجمالي الكلي للبنود المختارة</td>
-
-                            @foreach ($quotes as $quote)
-                                @php
-                                    $isBase = $quote->id === $baseQuote->id;
-                                    $sumInfo = $summaryTotals[$quote->id];
-                                @endphp
-                                <td class="border-l border-white/10 px-3 py-4 text-center text-base font-black tabular-nums {{ $quote->id === $lowestTotalQuoteId ? 'text-emerald-300' : 'text-white' }}">
-                                    {{ number_format($sumInfo['total'], 2) }}
-                                    <div class="mt-0.5 text-[10px] font-semibold text-stone-300">
-                                        الأقل في {{ $sumInfo['best_wins'] }} بند
-                                    </div>
-                                </td>
-                                @if (! $isBase)
-                                    <td class="border-l border-white/10 px-3 py-4 text-center text-xs font-extrabold tabular-nums {{ $sumInfo['diff'] < 0 ? 'text-emerald-300' : ($sumInfo['diff'] > 0 ? 'text-rose-300' : 'text-stone-300') }}">
-                                        {{ $sumInfo['diff'] > 0 ? '+' : '' }}{{ number_format($sumInfo['diff'], 2) }}
-                                    </td>
-                                    <td class="border-l border-white/10 px-3 py-4 text-center text-xs font-extrabold tabular-nums {{ ($sumInfo['percent'] ?? 0) < 0 ? 'text-emerald-300' : (($sumInfo['percent'] ?? 0) > 0 ? 'text-rose-300' : 'text-stone-300') }}">
-                                        @if ($sumInfo['percent'] !== null)
-                                            {{ $sumInfo['percent'] > 0 ? '+' : '' }}{{ number_format($sumInfo['percent'], 2) }}%
-                                        @else
-                                            —
-                                        @endif
-                                    </td>
-                                @endif
-                            @endforeach
-
-                            <td class="px-3 py-4 text-center text-sm font-black text-emerald-300 tabular-nums">
-                                {{ $hasAnyMinPrice ? number_format($totalApproved, 2) : '—' }}
-                            </td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         </div>

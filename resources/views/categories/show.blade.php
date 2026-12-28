@@ -189,17 +189,13 @@
                 <table class="w-max min-w-full border-collapse text-right text-sm">
                     <thead>
                         <tr class="border-b border-stone-200 bg-[#f3efe7] text-[#0f0e0c]">
-                            <th class="compare-col hidden w-12 min-w-[48px] px-3 py-4 text-center">
-                                <input type="checkbox" onclick="toggleCheckboxGroup('.compare-item-cb', this.checked)"
-                                       title="تحديد كل البنود"
-                                       class="h-4 w-4 rounded border-stone-300 text-[#0f0e0c] focus:ring-[#c9a76e]">
-                            </th>
-
                             <th class="sticky right-0 z-20 w-[56px] min-w-[56px] max-w-[56px] border-l border-stone-200 bg-[#f3efe7] px-3 py-4 text-center text-xs font-extrabold text-[#0f0e0c]">
                                 م
                             </th>
 
                             <th class="sticky right-[56px] z-20 w-[230px] min-w-[230px] max-w-[230px] border-l border-stone-200 bg-[#f3efe7] px-4 py-4 text-xs font-extrabold text-[#0f0e0c] shadow-[-4px_0_10px_-4px_rgba(15,14,12,0.12)]">
+                                <input type="checkbox" class="compare-col hidden h-4 w-4 align-middle"
+                                       aria-label="تحديد كل البنود" onclick="toggleCheckboxGroup('.compare-item-cb', this.checked)">
                                 البند
                             </th>
 
@@ -401,13 +397,6 @@
                     <tbody id="item-rows" class="divide-y divide-stone-100">
                         @forelse ($items as $index => $item)
                             <tr class="item-row group transition hover:bg-[#f7f2e8]/60" data-item-name="{{ mb_strtolower($item->name) }}">
-                                <td class="compare-col hidden px-3 py-3 text-center">
-                                    <input type="checkbox"
-                                           value="{{ $item->id }}"
-                                           onchange="updateCompareCounter()"
-                                           class="compare-item-cb h-4 w-4 rounded border-stone-300 text-[#0f0e0c] focus:ring-[#c9a76e]">
-                                </td>
-
                                 <td class="sticky right-0 z-20 w-[56px] min-w-[56px] max-w-[56px] border-l border-stone-200 bg-white px-3 py-3 text-center text-xs font-extrabold text-stone-500 tabular-nums group-hover:bg-[#f7f2e8]">
                                     @if ($permissions['manage_items'] && $items->count() > 1)
                                         <span class="item-grip" title="اسحب لتغيير ترتيب البند"
@@ -418,7 +407,10 @@
 
                                 <td class="sticky right-[56px] z-20 w-[230px] min-w-[230px] max-w-[230px] border-l border-stone-200 bg-white px-4 py-3 shadow-[-4px_0_10px_-4px_rgba(15,14,12,0.12)] group-hover:bg-[#f7f2e8]">
                                     <div class="flex items-center justify-between gap-2">
-                                        <div class="min-w-0">
+                                        <input type="checkbox" value="{{ $item->id }}" aria-label="مقارنة {{ $item->name }}"
+                                               onchange="updateCompareCounter()"
+                                               class="compare-col compare-item-cb hidden h-4 w-4 shrink-0 rounded border-stone-300 text-[#0f0e0c] focus:ring-[#c9a76e]">
+                                        <div class="min-w-0 flex-1">
                                             <div class="font-bold text-[#0f0e0c]">{{ $item->name }}</div>
                                             @if ($item->unit)
                                                 <span class="mt-0.5 inline-block rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-500">
@@ -503,7 +495,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ 3 + max(1, $columns->count()) }}" class="px-6 py-10 text-center text-sm text-stone-500">
+                                <td colspan="{{ 2 + max(1, $columns->count()) }}" class="px-6 py-10 text-center text-sm text-stone-500">
                                     لا توجد بنود في هذا التصنيف بعد. أضف البند الأول من الأسفل أو من زر «إضافة بنود».
                                 </td>
                             </tr>
@@ -513,7 +505,6 @@
                     <tfoot>
                         @if ($permissions['manage_items'])
                             <tr class="border-t border-stone-200 bg-[#f7f2e8]">
-                                <td class="compare-col hidden"></td>
                                 <td class="sticky right-0 z-20 w-[56px] min-w-[56px] max-w-[56px] border-l border-stone-200 bg-[#f7f2e8] px-3 py-3 text-center text-xs font-extrabold text-[#0f0e0c]">
                                     +
                                 </td>
