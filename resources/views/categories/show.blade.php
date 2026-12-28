@@ -426,8 +426,8 @@
                                         @if ($permissions['manage_items'])
                                             <div class="flex shrink-0 items-center gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                                                 <button type="button"
-                                                        onclick='openEditItemModal(@json($item->id), @json($item->name), @json($item->unit))'
-                                                        title="تعديل البند"
+                                                        data-update-url="{{ route('categories.items.update', [$category, $item]) }}"
+                                                        onclick='openEditItemModal(this.dataset.updateUrl, @json($item->name), @json($item->unit))'
                                                         class="rounded-lg p-1 text-stone-400 hover:bg-[#c9a76e]/30 hover:text-[#0f0e0c]">
                                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -1069,8 +1069,8 @@
         }
     });
 
-    function openEditItemModal(id, name, unit) {
-        document.getElementById('edit-item-form').action = `/categories/{{ $category->id }}/items/${id}`;
+    function openEditItemModal(updateUrl, name, unit) {
+        document.getElementById('edit-item-form').action = updateUrl;
         document.getElementById('edit-item-name').value = name || '';
         document.getElementById('edit-item-unit').value = unit || '';
         openModal('edit-item-modal');
