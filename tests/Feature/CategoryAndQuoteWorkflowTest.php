@@ -24,6 +24,24 @@ class CategoryAndQuoteWorkflowTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
     }
 
+    public function test_item_can_move_between_rows_with_gaps_in_the_order(): void
+    {
+        $admin = User::factory()->create(['has_all_categories' => true]);
+        $admin->assignRole('super-admin');
+        $category = Category::factory()->create();
+        [$a, $b, $c] = CategoryItem::factory()->for($category)->count(3)
+            ->sequence(['sort_order' => 1], ['sort_order' => 4], ['sort_order' => 4])->create();
+        $url = route('categories.items.update', [$category, $c]);
+        $data = ['name' => $c->name, 'unit' => $c->unit];
+
+        $this->actingAs($admin)->putJson($url, ['position' => 1])->assertOk();
+        $this->assertSame($data, $c->fresh()->only(['name', 'unit']));
+        $this->assertSame([$c->id, $a->id, $b->id], $category->items()->pluck('id')->all());
+        $this->putJson($url, $data + ['position' => 3])->assertOk();
+        $this->putJson($url, $data + ['position' => 4])->assertInvalid('position');
+        $this->assertSame([$a->id, $b->id, $c->id], $category->items()->pluck('id')->all());
+    }
+
     public function test_admin_can_create_category_items_quotes_with_attachments_and_prices(): void
     {
         Storage::fake('local');

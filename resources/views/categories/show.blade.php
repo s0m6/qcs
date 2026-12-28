@@ -398,7 +398,7 @@
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-stone-100">
+                    <tbody id="item-rows" class="divide-y divide-stone-100">
                         @forelse ($items as $index => $item)
                             <tr class="item-row group transition hover:bg-[#f7f2e8]/60" data-item-name="{{ mb_strtolower($item->name) }}">
                                 <td class="compare-col hidden px-3 py-3 text-center">
@@ -409,7 +409,11 @@
                                 </td>
 
                                 <td class="sticky right-0 z-20 w-[56px] min-w-[56px] max-w-[56px] border-l border-stone-200 bg-white px-3 py-3 text-center text-xs font-extrabold text-stone-500 tabular-nums group-hover:bg-[#f7f2e8]">
-                                    {{ $index + 1 }}
+                                    @if ($permissions['manage_items'] && $items->count() > 1)
+                                        <span class="item-grip" title="اسحب لتغيير ترتيب البند"
+                                              style="cursor:grab;touch-action:none;user-select:none;display:inline-block;padding:6px 3px;margin-inline-start:-8px;font-size:16px">⠿</span>
+                                    @endif
+                                    <span class="item-number">{{ $index + 1 }}</span>
                                 </td>
 
                                 <td class="sticky right-[56px] z-20 w-[230px] min-w-[230px] max-w-[230px] border-l border-stone-200 bg-white px-4 py-3 shadow-[-4px_0_10px_-4px_rgba(15,14,12,0.12)] group-hover:bg-[#f7f2e8]">
@@ -427,7 +431,7 @@
                                             <div class="flex shrink-0 items-center gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                                                 <button type="button"
                                                         data-update-url="{{ route('categories.items.update', [$category, $item]) }}"
-                                                        onclick='openEditItemModal(this.dataset.updateUrl, @json($item->name), @json($item->unit))'
+                                                        onclick='openEditItemModal(this.dataset.updateUrl, @json($item->name), @json($item->unit), this.closest("tr").sectionRowIndex + 1)'
                                                         class="rounded-lg p-1 text-stone-400 hover:bg-[#c9a76e]/30 hover:text-[#0f0e0c]">
                                                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -693,6 +697,11 @@
                     @csrf
                     @method('PUT')
                     <div>
+                        <label for="edit-item-position" class="mb-1.5 block text-sm font-semibold text-[#0f0e0c]">نقل إلى السطر (من 1 إلى {{ $items->count() }})</label>
+                        <input id="edit-item-position" type="number" name="position" min="1" max="{{ $items->count() }}"
+                               class="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
+                    </div>
+                    <div>
                         <label class="mb-1.5 block text-sm font-semibold text-[#0f0e0c]">اسم البند</label>
                         <input id="edit-item-name" type="text" name="name" required
                                class="w-full rounded-xl border border-stone-200 px-4 py-2.5 text-sm outline-none focus:border-[#c9a76e]">
@@ -955,6 +964,92 @@
     const canEditQuotes = @json($permissions['create_quotes']);
     let compareModeActive = false;
 
+    const itemRows = document.getElementById('item-rows');
+    let savingOrder = false;
+
+    function numberItems() {
+        itemRows.querySelectorAll('.item-row').forEach((row, index) => {
+            row.querySelector('.item-number').textContent = index + 1;
+            row.querySelectorAll('[data-row-index]').forEach(input => input.dataset.rowIndex = index);
+        });
+    }
+
+    itemRows?.addEventListener('pointerdown', event => {
+        const grip = event.target.closest('.item-grip');
+        if (!grip || savingOrder || event.button !== 0 || !event.isPrimary) return;
+        event.preventDefault();
+        const row = grip.closest('tr');
+        const originalNext = row.nextElementSibling;
+        const pointer = event.pointerId;
+        itemRows.setPointerCapture(pointer);
+        row.style.opacity = '0.55';
+        let x = event.clientX, y = event.clientY, frame;
+
+        function preview() {
+            if (y < 40) window.scrollBy(0, -10);
+            else if (y > window.innerHeight - 40) window.scrollBy(0, 10);
+            const target = document.elementFromPoint(x, y)?.closest('.item-row');
+            if (target && target !== row && target.parentElement === itemRows) {
+                const bounds = target.getBoundingClientRect();
+                const below = row.sectionRowIndex < target.sectionRowIndex;
+                if (below === (y > bounds.top + bounds.height / 2)) {
+                    itemRows.insertBefore(row, below ? target.nextElementSibling : target);
+                    numberItems();
+                }
+            }
+            frame = requestAnimationFrame(preview);
+        }
+
+        function move(e) {
+            if (e.pointerId !== pointer) return;
+            x = e.clientX;
+            y = e.clientY;
+        }
+
+        function restore() {
+            itemRows.insertBefore(row, originalNext);
+            numberItems();
+        }
+
+        function escape(e) {
+            if (e.key === 'Escape') finish({pointerId: pointer});
+        }
+
+        async function finish(e) {
+            if (e.pointerId !== pointer) return;
+            cancelAnimationFrame(frame);
+            itemRows.removeEventListener('pointermove', move);
+            itemRows.removeEventListener('pointerup', finish);
+            itemRows.removeEventListener('lostpointercapture', finish);
+            document.removeEventListener('keydown', escape);
+            if (itemRows.hasPointerCapture(pointer)) itemRows.releasePointerCapture(pointer);
+            row.style.opacity = '';
+            if (row.nextElementSibling === originalNext) return;
+            if (e.type !== 'pointerup') return restore();
+
+            savingOrder = true;
+            try {
+                const response = await fetch(row.querySelector('[data-update-url]').dataset.updateUrl, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
+                    body: JSON.stringify({position: row.sectionRowIndex + 1}),
+                });
+                if (!response.ok || !(await response.json()).item) throw new Error();
+            } catch {
+                restore();
+                alert('تعذر حفظ ترتيب البنود. حدّث الصفحة وحاول مرة أخرى.');
+            } finally {
+                savingOrder = false;
+            }
+        }
+
+        itemRows.addEventListener('pointermove', move);
+        itemRows.addEventListener('pointerup', finish);
+        itemRows.addEventListener('lostpointercapture', finish);
+        document.addEventListener('keydown', escape);
+        frame = requestAnimationFrame(preview);
+    });
+
     function filterItemsTable(query) {
         const needle = query.trim().toLowerCase();
         document.querySelectorAll('.item-row').forEach((row) => {
@@ -1069,7 +1164,10 @@
         }
     });
 
-    function openEditItemModal(updateUrl, name, unit) {
+    function openEditItemModal(updateUrl, name, unit, position) {
+        const target = document.getElementById('edit-item-position');
+        target.value = '';
+        target.placeholder = 'السطر الحالي: ' + position;
         document.getElementById('edit-item-form').action = updateUrl;
         document.getElementById('edit-item-name').value = name || '';
         document.getElementById('edit-item-unit').value = unit || '';

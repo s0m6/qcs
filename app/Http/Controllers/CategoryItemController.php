@@ -80,16 +80,42 @@ class CategoryItemController extends Controller
         $this->authorize('manageItems', $category);
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'position' => ['nullable', 'integer', 'min:1'],
+            'name' => ['required_without:position', 'string', 'max:255'],
             'unit' => ['nullable', 'string', 'max:50'],
         ], [
             'name.required' => 'اسم البند مطلوب.',
         ]);
 
-        $item->update([
-            'name' => trim($validated['name']),
-            'unit' => $validated['unit'] ?? null,
-        ]);
+        DB::transaction(function () use ($category, $item, $validated) {
+            if (isset($validated['position'])) {
+                $rows = $category->items()->lockForUpdate()->get(['id', 'sort_order']);
+                $target = (int) $validated['position'] - 1;
+                if ($target >= $rows->count()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'position' => 'رقم السطر أكبر من عدد البنود. حدّث الصفحة وحاول مرة أخرى.',
+                    ]);
+                }
+
+                $current = $rows->search(fn ($row) => $row->is($item));
+                abort_if($current === false, 404);
+                $moving = $rows->splice($current, 1);
+                $rows->splice($target, 0, $moving->all());
+                foreach ($rows as $index => $row) {
+                    if ($row->is($item)) {
+                        $item->sort_order = $index + 1;
+                    } elseif ((int) $row->sort_order !== $index + 1) {
+                        $row->update(['sort_order' => $index + 1]);
+                    }
+                }
+            }
+
+            if (isset($validated['name'])) {
+                $item->name = trim($validated['name']);
+                $item->unit = $validated['unit'] ?? null;
+            }
+            $item->save();
+        });
 
         if ($request->expectsJson()) {
             return response()->json(['message' => 'تم تحديث البند.', 'item' => $item]);
